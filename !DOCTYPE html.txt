@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- iPhoneの「ホーム画面に追加」でアプリ風に全画面表示する設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ラベル読取">
+  <title>社内ラベルスキャナー (QR / Code39 / Code32)</title>
+  
+  <!-- html5-qrcode ライブラリ (CDN) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0056b3;
+      --primary-hover: #004494;
+      --success: #198754;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #212529;
+      --border: #dee2e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      padding-bottom: 40px;
+    }
+
+    /* 読み取り成功時の画面フラッシュ演出 */
+    #flash-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #28a745;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+      transition: opacity 0.15s ease-out;
+    }
+    #flash-overlay.active {
+      opacity: 0.45;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    /* カメラエリア */
+    .scanner-container {
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      margin-bottom: 16px;
+      position: relative;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #reader {
+      width: 100%;
+    }
+    /* ライブラリ標準の不要な枠線などを調整 */
+    #reader video {
+      object-fit: cover !important;
+      border-radius: 12px;
+    }
+
+    /* コントロールボタン */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button.btn {
+      flex: 1;
+      padding: 16px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #fff;
+      background-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,86,179,0.3);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+    button.btn:active {
+      transform: scale(0.98);
+    }
+    button.btn-stop {
+      background-color: #dc3545;
+      box-shadow: 0 2px 6px rgba(220,53,69,0.3);
+      display: none;
+    }
+
+    /* 最新スキャン結果カード */
+    .result-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-left: 6px solid var(--primary);
+    }
+    .result-label {
+      font-size: 0.85rem;
+      color: #6c757d;
+      font-weight: bold;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      background: #e9ecef;
+      color: #495057;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    .badge.code32 {
+      background: #d1e7dd;
+      color: #0f5132;
+    }
+    .result-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      word-break: break-all;
+      margin: 8px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .code32-box {
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: none;
+    }
+    .code32-box.visible {
+      display: block;
+    }
+    .code32-title {
+      font-size: 0.8rem;
+      color: var(--success);
+      font-weight: bold;
+    }
+    .code32-value {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #0f5132;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-top: 2px;
+    }
+
+    .copy-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      background-color: #e9ecef;
+      color: var(--text);
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .copy-btn:active {
+      background-color: #dee2e6;
+    }
+
+    /* 履歴セクション */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .history-header h2 {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    .clear-btn {
+      background: none;
+      border: none;
+      color: #dc3545;
+      font-size: 0.9rem;
+      font-weight: bold;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .history-item {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .history-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .history-meta {
+      font-size: 0.75rem;
+      color: #6c757d;
+      margin-bottom: 4px;
+    }
+    .history-main-text {
+      font-size: 1.15rem;
+      font-weight: bold;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .history-sub-text {
+      font-size: 0.95rem;
+      color: var(--success);
+      font-weight: bold;
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .history-copy-btn {
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      background-color: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    /* トースト通知 */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(33, 37, 41, 0.92);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 10000;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="flash-overlay"></div>
+  <div id="toast">コピーしました</div>
+
+  <header>
+    <h1>社内ラベル確認スキャナー</h1>
+  </header>
+
+  <div class="scanner-container">
+    <div id="reader"></div>
+  </div>
+
+  <div class="controls">
+    <button id="start-btn" class="btn">📷 スキャン開始</button>
+    <button id="stop-btn" class="btn btn-stop">⏹ 停止</button>
+  </div>
+
+  <!-- 最新のスキャン結果表示 -->
+  <div class="result-card" id="latest-card">
+    <div class="result-label">
+      <span>最新の読み取り結果</span>
+      <span id="latest-format" class="badge">待機中</span>
+    </div>
+    <div id="latest-text" class="result-value" style="color: #adb5bd;">---</div>
+
+    <!-- Code 32 変換結果表示エリア -->
+    <div id="code32-container" class="code32-box">
+      <div class="code32-title">▼ Code 32 (Pharmacode) 変換結果</div>
+      <div id="code32-text" class="code32-value">---</div>
+    </div>
+
+    <button id="latest-copy-btn" class="copy-btn" style="display: none;">📋 結果をコピー</button>
+  </div>
+
+  <!-- 履歴エリア -->
+  <div class="history-header">
+    <h2>読み取り履歴 (<span id="history-count">0</span>件)</h2>
+    <button id="clear-history-btn" class="clear-btn">履歴クリア</button>
+  </div>
+  <ul id="history-list" class="history-list"></ul>
+
+  <script>
+    // ==========================================
+    // 1. 音声（ビープ音）生成機能 (iOS Safari対応)
+    // ==========================================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playBeep() {
+      try {
+        initAudio();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(1400, audioCtx.currentTime); // 1400Hzの軽快な音
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.12);
+      } catch (e) {
+        console.warn("Audio playback failed:", e);
+      }
+    }
+
+    // 画面フラッシュとバイブレーション
+    function triggerFeedback() {
+      playBeep();
+      if (navigator.vibrate) {
+        navigator.vibrate(100);
+      }
+      const flash = document.getElementById('flash-overlay');
+      flash.classList.add('active');
+      setTimeout(() => {
+        flash.classList.remove('active');
+      }, 180);
+    }
+
+    // ==========================================
+    // 2. Code 39 -> Code 32 (Italian Pharmacode) 変換ロジック
+    // ==========================================
+    function decodeCode32(code39Text) {
+      // Code 32で使用される32文字の変換テーブル（I, O, Q, S を除く）
+      const charset = "0123456789BCDFGHJKLMNPQRSTUVWXYZ";
+      const cleanText = code39Text.trim().toUpperCase();
+
+      // Code 32は6桁のベース32文字列で構成される
+      if (cleanText.length !== 6) {
+        return null;
+      }
+
+      let value = 0;
+      for (let i = 0; i < 6; i++) {
+        const idx = charset.indexOf(cleanText[i]);
+        if (idx === -1) {
+          return null; // Code 32に使われない文字が含まれている場合
+        }
+        value = value * 32 + idx;
+      }
+
+      // 9桁のゼロ埋め数字に変換し、先頭に "A" を付与
+      const numStr = value.toString().padStart(9, '0');
+      if (numStr.length > 9) {
+        return null;
+      }
+
+      // チェックディジット検証（イタリア医薬品規格の標準アルゴリズム）
+      const digits = numStr.split('').map(Number);
+      let sum = 0;
+      for (let i = 0; i < 8; i++) {
+        let d = digits[i] * (i % 2 === 0 ? 1 : 2);
+        sum += Math.floor(d / 10) + (d % 10);
+      }
+      const expectedCheckDigit = sum % 10;
+
+      // チェックディジットが一致すれば正規のCode 32として返す（不一致でも参考値として表示可能にする）
+      if (digits[8] === expectedCheckDigit) {
+        return "A" + numStr;
+      } else {
+        return "A" + numStr + " (※CD不一致)";
+      }
+    }
+
+    // ==========================================
+    // 3. スキャナー制御・UI更新ロジック
+    // ==========================================
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScannedText = "";
+    let lastScannedTime = 0;
+    let scanHistory = [];
+
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const latestTextEl = document.getElementById('latest-text');
+    const latestFormatEl = document.getElementById('latest-format');
+    const code32Container = document.getElementById('code32-container');
+    const code32TextEl = document.getElementById('code32-text');
+    const latestCopyBtn = document.getElementById('latest-copy-btn');
+    const historyListEl = document.getElementById('history-list');
+    const historyCountEl = document.getElementById('history-count');
+
+    // コピー処理とトースト通知
+    function copyToClipboard(text) {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`コピーしました: ${text}`);
+      }).catch(() => {
+        // フォールバック
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(`コピーしました: ${text}`);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    // 読み取り成功時のコールバック
+    function onScanSuccess(decodedText, decodedResult) {
+      const now = Date.now();
+      // 同じバーコードの連続誤検出防止（2.5秒間は同一コードの連続通知を抑制）
+      if (decodedText === lastScannedText && (now - lastScannedTime) < 2500) {
+        return;
+      }
+      lastScannedText = decodedText;
+      lastScannedTime = now;
+
+      // 音・光・振動フィードバック
+      triggerFeedback();
+
+      const formatName = decodedResult?.result?.format?.formatName || "UNKNOWN";
+      let code32Result = null;
+
+      // Code 39 の場合は Code 32 への変換を試みる
+      if (formatName === "CODE_39") {
+        code32Result = decodeCode32(decodedText);
+      }
+
+      // 最新結果カードの更新
+      latestTextEl.textContent = decodedText;
+      latestTextEl.style.color = "var(--text)";
+      
+      if (code32Result) {
+        latestFormatEl.textContent = "CODE 39 / CODE 32";
+        latestFormatEl.className = "badge code32";
+        code32Container.classList.add('visible');
+        code32TextEl.textContent = code32Result;
+      } else {
+        latestFormatEl.textContent = formatName;
+        latestFormatEl.className = "badge";
+        code32Container.classList.remove('visible');
+      }
+
+      // コピー対象（Code 32変換結果があればそちらを優先コピー、なければ元データ）
+      const copyTarget = code32Result ? code32Result.replace(" (※CD不一致)", "") : decodedText;
+      latestCopyBtn.style.display = "block";
+      latestCopyBtn.onclick = () => copyToClipboard(copyTarget);
+
+      // 履歴に追加
+      const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      scanHistory.unshift({
+        time: timeStr,
+        format: formatName,
+        raw: decodedText,
+        code32: code32Result,
+        copyValue: copyTarget
+      });
+      renderHistory();
+    }
+
+    // 履歴の描画
+    function renderHistory() {
+      historyCountEl.textContent = scanHistory.length;
+      historyListEl.innerHTML = "";
+
+      scanHistory.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+
+        const code32Html = item.code32 
+          ? `<div class="history-sub-text">Code 32: ${item.code32}</div>` 
+          : '';
+
+        li.innerHTML = `
+          <div class="history-info">
+            <div class="history-meta">${item.time} ｜ ${item.format}</div>
+            <div class="history-main-text">${escapeHtml(item.raw)}</div>
+            ${code32Html}
+          </div>
+          <button class="history-copy-btn">コピー</button>
+        `;
+
+        li.querySelector('.history-copy-btn').addEventListener('click', () => {
+          copyToClipboard(item.copyValue);
+        });
+
+        historyListEl.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
+    // スキャン開始処理
+    startBtn.addEventListener('click', async () => {
+      initAudio(); // ユーザータップ時に音声コンテキストを有効化
+
+      if (isScanning) return;
+
+      try {
+        html5QrCode = new Html5Qrcode("reader", {
+          // 読み取り対象を QRコード と Code 39 に限定して高速化
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.CODE_39
+          ]
+        });
+
+        const config = {
+          fps: 15,
+          // 横長のバーコード(Code 39)と正方形のQRコードの両方を読みやすい枠サイズ
+          qrbox: { width: 260, height: 160 },
+          aspectRatio: 1.0
+        };
+
+        await html5QrCode.start(
+          { facingMode: "environment" }, // 背面カメラを優先指定
+          config,
+          onScanSuccess,
+          () => {} // スキャン中のエラー（未検出フレーム）は無視
+        );
+
+        isScanning = true;
+        startBtn.style.display = "none";
+        stopBtn.style.display = "block";
+      } catch (err) {
+        alert("カメラの起動に失敗しました。\nSafariで開いているか、カメラのアクセス許可がオンになっているか確認してください。\n\n詳細: " + err);
+      }
+    });
+
+    // スキャン停止処理
+    stopBtn.addEventListener('click', async () => {
+      if (!isScanning || !html5QrCode) return;
+
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+        isScanning = false;
+        startBtn.style.display = "block";
+        stopBtn.style.display = "none";
+      } catch (err) {
+        console.error("Stop error:", err);
+      }
+    });
+
+    // 履歴クリア処理
+    document.getElementById('clear-history-btn').addEventListener('click', () => {
+      if (scanHistory.length === 0) return;
+      if (confirm("読み取り履歴をすべて消去しますか？")) {
+        scanHistory = [];
+        lastScannedText = "";
+        renderHistory();
+      }
+    });
+  </script>
+</body>
+</html>
