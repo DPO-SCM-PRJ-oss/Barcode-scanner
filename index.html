@@ -1,5 +1,16 @@
-<!-- iPhoneホーム画面用アイコン設定（自動生成スクリプト） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
+  <title>LabelScan Pro | 社内ラベル検品・照合スキャナー</title>
+
+  <!-- iPhoneホーム画面用アイコン設定（バーコードアイコン自動生成） -->
   <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="">
+  <link id="favicon-icon" rel="icon" type="image/png" href="">
   <script>
     (function generateBarcodeIcon() {
       const canvas = document.createElement("canvas");
@@ -7,7 +18,7 @@
       canvas.height = 180;
       const ctx = canvas.getContext("2d");
 
-      // 背景グラデーション（LabelScan Proのブランドカラー）
+      // 背景グラデーション（LabelScan Pro ブランドカラー）
       const grad = ctx.createLinearGradient(0, 0, 180, 180);
       grad.addColorStop(0, "#1e3a8a");
       grad.addColorStop(0.5, "#2563eb");
@@ -16,7 +27,7 @@
       ctx.fillRect(0, 0, 180, 180);
 
       // 四隅のガイドフレーム
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
       const m = 26, len = 22;
@@ -29,7 +40,7 @@
       // 右下
       ctx.beginPath(); ctx.moveTo(180 - m - len, 180 - m); ctx.lineTo(180 - m, 180 - m); ctx.lineTo(180 - m, 180 - m - len); ctx.stroke();
 
-      // バーコードの縦線（太さ・間隔をリアルに配置）
+      // バーコードの縦線
       const bars = [
         [44, 6], [54, 3], [62, 8], [75, 4], [83, 6],
         [94, 3], [102, 7], [114, 4], [122, 6], [132, 4]
@@ -39,13 +50,1459 @@
         ctx.fillRect(x, 48, w, 84);
       });
 
-      // 中央の赤いレーザーライン
+      // 中央のスキャンレーザーライン
       ctx.fillStyle = "#38bdf8";
       ctx.shadowColor = "#ffffff";
       ctx.shadowBlur = 8;
       ctx.fillRect(34, 88, 112, 4);
 
-      // apple-touch-icon にセット
-      document.getElementById("apple-icon").href = canvas.toDataURL("image/png");
+      const dataUrl = canvas.toDataURL("image/png");
+      document.getElementById("apple-icon").href = dataUrl;
+      document.getElementById("favicon-icon").href = dataUrl;
     })();
   </script>
+
+  <!-- 複数CDNフォールバック読み込み -->
+  <script>
+    (function loadScannerLib() {
+      const cdnUrls = [
+        "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
+        "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+        "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+      ];
+      let index = 0;
+      function tryLoad() {
+        if (typeof Html5Qrcode !== "undefined") return;
+        if (index >= cdnUrls.length) {
+          alert("スキャナープログラムの読み込みに失敗しました。通信環境を確認してください。");
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = cdnUrls[index++];
+        script.async = false;
+        script.onerror = tryLoad;
+        document.head.appendChild(script);
+      }
+      tryLoad();
+    })();
+  </script>
+
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-card: #ffffff;
+      --bg-light: #f1f5f9;
+      --primary: #2563eb;
+      --primary-glow: rgba(37, 99, 235, 0.35);
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --warning: #f59e0b;
+      --warning-bg: #fffbeb;
+      --warning-text: #92400e;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: var(--bg-light);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      padding-bottom: env(safe-area-inset-bottom, 36px);
+      min-height: 100vh;
+    }
+
+    /* 判定別フラッシュオーバーレイ */
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+      transition: opacity 0.18s ease-out;
+    }
+    #flash-overlay.ok {
+      background: radial-gradient(circle, rgba(16,185,129,0.25) 0%, rgba(16,185,129,0.68) 100%);
+      opacity: 1;
+    }
+    #flash-overlay.ng {
+      background: radial-gradient(circle, rgba(239,68,68,0.3) 0%, rgba(239,68,68,0.75) 100%);
+      opacity: 1;
+    }
+    #flash-overlay.dup {
+      background: radial-gradient(circle, rgba(245,158,11,0.25) 0%, rgba(245,158,11,0.65) 100%);
+      opacity: 1;
+    }
+
+    /* 上部ダークステージ */
+    .top-stage {
+      background: linear-gradient(180deg, #090d16 0%, #1e293b 100%);
+      color: #fff;
+      padding: max(env(safe-area-inset-top, 14px), 14px) 16px 20px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.35);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-pill.scanning {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    .status-pill.scanning .status-dot {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .mode-tab {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: #334155;
+      color: #fff;
+    }
+
+    .viewfinder-wrapper {
+      position: relative;
+      width: 100%;
+      height: 270px;
+      background: #020617;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    #reader {
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+    }
+    #reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    #reader__scan_region img,
+    #reader__dashboard {
+      display: none !important;
+    }
+
+    .standby-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      color: #94a3b8;
+      z-index: 5;
+      text-align: center;
+      padding: 20px;
+    }
+    .standby-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      color: #60a5fa;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .hud-overlay.active {
+      display: flex;
+    }
+    .hud-reticle {
+      position: relative;
+      width: 82%;
+      height: 68%;
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.38);
+    }
+    .corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: #38bdf8;
+      border-style: solid;
+    }
+    .corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 12px; }
+    .corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 12px; }
+    .corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 12px; }
+    .corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 12px; }
+
+    .laser-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+      box-shadow: 0 0 10px #38bdf8;
+      animation: scanMove 2.2s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0% { top: 10%; opacity: 0.4; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 10%; opacity: 0.4; }
+    }
+
+    .camera-tools {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+    .camera-tools.active {
+      display: flex;
+    }
+    .zoom-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      min-width: 40px;
+    }
+    input[type="range"]#zoom-slider {
+      flex: 1;
+      accent-color: #38bdf8;
+    }
+    .torch-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .torch-btn.on {
+      background: #f59e0b;
+      color: #000;
+      border-color: #f59e0b;
+    }
+
+    .action-bar {
+      margin-top: 12px;
+    }
+    .btn-main {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+      box-shadow: 0 6px 18px var(--primary-glow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main.stop {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
+      display: none;
+    }
+
+    /* 下部ワークスペース */
+    .content-area {
+      padding: 16px;
+    }
+
+    /* ワークスペース切替ナビ */
+    .workspace-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .nav-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .nav-badge {
+      background: #cbd5e1;
+      color: #1e293b;
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .nav-btn.active .nav-badge {
+      background: #dbeafe;
+      color: var(--primary);
+    }
+
+    /* 最新結果カード */
+    .result-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
+      border: 2px solid var(--border-light);
+      margin-bottom: 18px;
+      transition: all 0.2s;
+    }
+    .result-card.judge-ok {
+      border-color: var(--success);
+      background: #f6fef9;
+    }
+    .result-card.judge-ng {
+      border-color: var(--danger);
+      background: #fff8f8;
+    }
+    .result-card.judge-dup {
+      border-color: var(--warning);
+      background: #fffdf5;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .judge-banner {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .judge-banner.ok { background: var(--success); color: #fff; }
+    .judge-banner.ng { background: var(--danger); color: #fff; }
+    .judge-banner.dup { background: var(--warning); color: #000; }
+
+    .format-chip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .format-chip.code32 { background: var(--success-bg); color: var(--success-text); }
+    .format-chip.qr { background: #eff6ff; color: #1d4ed8; }
+
+    .scanned-data {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #94a3b8;
+      word-break: break-all;
+      margin: 6px 0;
+    }
+    .scanned-data.has-value { color: var(--text-main); }
+
+    .code32-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--success-bg);
+      border: 1px solid #a7f3d0;
+    }
+    .code32-panel.visible { display: block; }
+    .code32-label { font-size: 0.74rem; font-weight: 700; color: var(--success-text); }
+    .code32-number {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #047857;
+    }
+
+    .btn-copy-primary {
+      display: none;
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* 照合進捗バー（リスト登録時のみ表示） */
+    .progress-card {
+      display: none;
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border-light);
+    }
+    .progress-card.active { display: block; }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #059669);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* アクションツールバー（CSV出力・クリア） */
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-csv {
+      flex: 1;
+      padding: 12px;
+      border-radius: 11px;
+      border: none;
+      background: #059669;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+    }
+    .btn-csv:disabled {
+      background: #cbd5e1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-danger-outline {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid #fecaca;
+      background: #fff;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 履歴カード */
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .empty-box {
+      text-align: center;
+      padding: 26px 16px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      background: rgba(255,255,255,0.65);
+      border-radius: var(--radius-md);
+      border: 1px dashed #cbd5e1;
+    }
+    .history-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      border: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .history-body { flex: 1; min-width: 0; }
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .mini-tag {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .mini-tag.ok { background: var(--success-bg); color: var(--success-text); }
+    .mini-tag.ng { background: var(--danger-bg); color: var(--danger-text); }
+    .mini-tag.dup { background: var(--warning-bg); color: var(--warning-text); }
+
+    .history-code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.02rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+    .history-code32 {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #059669;
+      margin-top: 2px;
+    }
+    .btn-copy-mini {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* リスト照合タブ内UI */
+    .master-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--border-light);
+      margin-bottom: 16px;
+    }
+    .master-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+    .master-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+      line-height: 1.45;
+    }
+    textarea.master-input {
+      width: 100%;
+      height: 110px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      padding: 10px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .master-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary-sm {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-file-label {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .checklist-item {
+      background: var(--bg-card);
+      border-radius: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .checklist-item.checked {
+      background: var(--success-bg);
+      border-color: #a7f3d0;
+      color: var(--success-text);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 10000;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="flash-overlay"></div>
+  <div id="toast">通知</div>
+
+  <!-- 上部カメラステージ -->
+  <div class="top-stage">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">LS</div>
+        <div class="brand-title">LabelScan Pro</div>
+      </div>
+      <div id="status-pill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">待機中</span>
+      </div>
+    </header>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="ALL">自動 (QR + 39/32)</button>
+      <button class="mode-tab" data-mode="QR">QRコード専用</button>
+      <button class="mode-tab" data-mode="BARCODE">バーコード専用</button>
+    </div>
+
+    <div class="viewfinder-wrapper">
+      <div id="reader"></div>
+
+      <div id="standby-overlay" class="standby-overlay">
+        <div class="standby-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+        </div>
+        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px;">カメラ停止中</div>
+        <div style="font-size: 0.78rem;">下のボタンからスキャンを開始してください</div>
+      </div>
+
+      <div id="hud-overlay" class="hud-overlay">
+        <div class="hud-reticle">
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="laser-line"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="camera-tools" class="camera-tools">
+      <span class="zoom-label" id="zoom-value">1.0x</span>
+      <input type="range" id="zoom-slider" min="1" max="3" step="0.1" value="1">
+      <button type="button" id="torch-btn" class="torch-btn" style="display:none;">🔦 ライト</button>
+    </div>
+
+    <div class="action-bar">
+      <button id="start-btn" class="btn-main">📷 スキャンを開始する</button>
+      <button id="stop-btn" class="btn-main stop">⏹ スキャンを停止</button>
+    </div>
+  </div>
+
+  <!-- 下部コンテンツ -->
+  <div class="content-area">
+
+    <!-- ワークスペース切替タブ -->
+    <div class="workspace-nav">
+      <button class="nav-btn active" data-view="scan-view">
+        スキャン・履歴 <span id="nav-history-count" class="nav-badge">0</span>
+      </button>
+      <button class="nav-btn" data-view="verify-view">
+        リスト照合設定 <span id="nav-master-count" class="nav-badge">未設定</span>
+      </button>
+    </div>
+
+    <!-- ==================== ビュー1: スキャン＆CSV出力 ==================== -->
+    <div id="scan-view">
+      <!-- リスト照合進捗バー（リスト設定時のみ表示） -->
+      <div id="progress-card" class="progress-card">
+        <div class="progress-header">
+          <span>📋 リスト照合進捗</span>
+          <span id="progress-text">0 / 0 件完了 (0%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="progress-bar-fill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- 最新結果カード -->
+      <div class="result-card" id="latest-card">
+        <div class="card-top">
+          <span id="judge-banner" class="judge-banner">スキャン待機中</span>
+          <span id="latest-format" class="format-chip">READY</span>
+        </div>
+        <div id="latest-text" class="scanned-data">---</div>
+
+        <div id="code32-container" class="code32-panel">
+          <div class="code32-label">Code 32 (Pharmacode) 変換コード</div>
+          <div id="code32-text" class="code32-number">---</div>
+        </div>
+
+        <button id="latest-copy-btn" class="btn-copy-primary">📋 読み取り結果をコピー</button>
+      </div>
+
+      <!-- CSV出力＆クリアボタン -->
+      <div class="toolbar-row">
+        <button id="export-csv-btn" class="btn-csv" disabled>📥 CSVダウンロード</button>
+        <button id="clear-history-btn" class="btn-danger-outline">履歴消去</button>
+      </div>
+
+      <div id="history-empty" class="empty-box">
+        まだ読み取り履歴がありません
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </div>
+
+    <!-- ==================== ビュー2: リスト照合設定 ==================== -->
+    <div id="verify-view" style="display: none;">
+      <div class="master-card">
+        <h3>照合用正解リストの登録</h3>
+        <p class="master-desc">
+          検品対象のバーコード番号やQRテキストを貼り付けるか、CSVファイルを読み込んでください（改行またはカンマ区切り）。Code 32の「A〜」番号でも、変換前の6桁コードでも自動照合できます。
+        </p>
+        <textarea id="master-textarea" class="master-input" placeholder="例：&#10;A012345678&#10;ITEM-2026-001&#10;ITEM-2026-002"></textarea>
+        <div class="master-actions">
+          <button id="save-master-btn" class="btn-primary-sm">✅ リストを適用する</button>
+          <label class="btn-file-label">
+            📂 CSV読込
+            <input type="file" id="master-file-input" accept=".csv,.txt" style="display:none;">
+          </label>
+          <button id="clear-master-btn" class="btn-danger-outline">解除</button>
+        </div>
+      </div>
+
+      <div id="checklist-container" style="display: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:0.9rem;">照合対象アイテム一覧</strong>
+          <button id="reset-check-btn" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:0.82rem; cursor:pointer;">検品状態のみリセット</button>
+        </div>
+        <ul id="checklist-ul" class="history-list"></ul>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. サウンド＆ビジュアルフィードバック
+    // ==========================================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function triggerFeedback(judgeType) {
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (judgeType === "NG") {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.setValueAtTime(190, now + 0.14);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+          if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+        } else if (judgeType === "DUP") {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+          if (navigator.vibrate) navigator.vibrate(120);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1320, now);
+          osc.frequency.setValueAtTime(1760, now + 0.06);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+          if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
+        }
+      } catch (e) {}
+
+      const flash = document.getElementById('flash-overlay');
+      flash.className = "";
+      void flash.offsetWidth;
+      flash.classList.add(judgeType === "NG" ? "ng" : (judgeType === "DUP" ? "dup" : "ok"));
+      setTimeout(() => { flash.className = ""; }, 240);
+    }
+
+    // ==========================================
+    // 2. Code 39 -> Code 32 変換ロジック
+    // ==========================================
+    function decodeCode32(code39Text) {
+      const charset = "0123456789BCDFGHJKLMNPQRSTUVWXYZ";
+      const cleanText = code39Text.trim().toUpperCase();
+      if (cleanText.length !== 6) return null;
+
+      let value = 0;
+      for (let i = 0; i < 6; i++) {
+        const idx = charset.indexOf(cleanText[i]);
+        if (idx === -1) return null;
+        value = value * 32 + idx;
+      }
+
+      const numStr = value.toString().padStart(9, '0');
+      if (numStr.length > 9) return null;
+
+      const digits = numStr.split('').map(Number);
+      let sum = 0;
+      for (let i = 0; i < 8; i++) {
+        let d = digits[i] * (i % 2 === 0 ? 1 : 2);
+        sum += Math.floor(d / 10) + (d % 10);
+      }
+      const expectedCheckDigit = sum % 10;
+      return digits[8] === expectedCheckDigit ? "A" + numStr : "A" + numStr + " (※CD不一致)";
+    }
+
+    // ==========================================
+    // 3. データ永続化（localStorage）と状態管理
+    // ==========================================
+    const STORAGE_HISTORY_KEY = "labelscan_history_v1";
+    const STORAGE_MASTER_KEY = "labelscan_master_v1";
+
+    let scanHistory = [];
+    let masterList = [];
+
+    function loadSavedData() {
+      try {
+        const savedHist = localStorage.getItem(STORAGE_HISTORY_KEY);
+        if (savedHist) scanHistory = JSON.parse(savedHist);
+
+        const savedMaster = localStorage.getItem(STORAGE_MASTER_KEY);
+        if (savedMaster) {
+          masterList = JSON.parse(savedMaster);
+          document.getElementById('master-textarea').value = masterList.map(m => m.code).join("\n");
+        }
+      } catch (e) {}
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(scanHistory));
+        localStorage.setItem(STORAGE_MASTER_KEY, JSON.stringify(masterList));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 4. リスト照合判定ロジック
+    // ==========================================
+    function evaluateMatch(rawText, code32Clean) {
+      if (masterList.length === 0) {
+        return { status: "NORMAL", label: "読取完了" };
+      }
+
+      const candidates = [rawText.trim().toUpperCase()];
+      if (code32Clean) {
+        candidates.push(code32Clean.trim().toUpperCase());
+      }
+
+      const matchedItem = masterList.find(item => candidates.includes(item.code.toUpperCase()));
+
+      if (!matchedItem) {
+        return { status: "NG", label: "⚠️ リスト外 (NG)" };
+      }
+      if (matchedItem.checked) {
+        return { status: "DUP", label: "🔁 検品済み (重複)" };
+      }
+
+      matchedItem.checked = true;
+      saveData();
+      return { status: "OK", label: "✅ 照合OK" };
+    }
+
+    // ==========================================
+    // 5. スキャナー制御・UI描画
+    // ==========================================
+    let html5QrCode = null;
+    let isScanning = false;
+    let currentMode = "ALL";
+    let torchOn = false;
+    let lastScannedText = "";
+    let lastScannedTime = 0;
+
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const standbyOverlay = document.getElementById('standby-overlay');
+    const hudOverlay = document.getElementById('hud-overlay');
+    const cameraTools = document.getElementById('camera-tools');
+    const zoomSlider = document.getElementById('zoom-slider');
+    const zoomValueEl = document.getElementById('zoom-value');
+    const torchBtn = document.getElementById('torch-btn');
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+
+    const latestCard = document.getElementById('latest-card');
+    const judgeBanner = document.getElementById('judge-banner');
+    const latestTextEl = document.getElementById('latest-text');
+    const latestFormatEl = document.getElementById('latest-format');
+    const code32Container = document.getElementById('code32-container');
+    const code32TextEl = document.getElementById('code32-text');
+    const latestCopyBtn = document.getElementById('latest-copy-btn');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.view;
+        document.getElementById('scan-view').style.display = target === 'scan-view' ? 'block' : 'none';
+        document.getElementById('verify-view').style.display = target === 'verify-view' ? 'block' : 'none';
+      });
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', async () => {
+        if (tab.dataset.mode === currentMode) return;
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMode = tab.dataset.mode;
+        if (isScanning) {
+          await stopScanner();
+          await startScanner();
+        }
+      });
+    });
+
+    function getFormatsForMode() {
+      if (typeof Html5QrcodeSupportedFormats === "undefined") return undefined;
+      if (currentMode === "QR") return [Html5QrcodeSupportedFormats.QR_CODE];
+      if (currentMode === "BARCODE") return [Html5QrcodeSupportedFormats.CODE_39];
+      return [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_39];
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function copyToClipboard(text) {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`コピーしました: ${text}`);
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`コピーしました: ${text}`);
+      });
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      const now = Date.now();
+      if (decodedText === lastScannedText && (now - lastScannedTime) < 2200) return;
+      lastScannedText = decodedText;
+      lastScannedTime = now;
+
+      const formatName = decodedResult?.result?.format?.formatName || "UNKNOWN";
+      let code32Result = null;
+      if (formatName === "CODE_39") {
+        code32Result = decodeCode32(decodedText);
+      }
+      const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
+
+      const judge = evaluateMatch(decodedText, code32Clean);
+      triggerFeedback(judge.status);
+
+      latestCard.className = "result-card";
+      judgeBanner.className = "judge-banner";
+      if (judge.status === "OK") {
+        latestCard.classList.add("judge-ok");
+        judgeBanner.classList.add("ok");
+      } else if (judge.status === "NG") {
+        latestCard.classList.add("judge-ng");
+        judgeBanner.classList.add("ng");
+      } else if (judge.status === "DUP") {
+        latestCard.classList.add("judge-dup");
+        judgeBanner.classList.add("dup");
+      }
+      judgeBanner.textContent = judge.label;
+
+      latestTextEl.textContent = decodedText;
+      latestTextEl.classList.add('has-value');
+
+      if (code32Result) {
+        latestFormatEl.textContent = "CODE 39 → CODE 32";
+        latestFormatEl.className = "format-chip code32";
+        code32Container.classList.add('visible');
+        code32TextEl.textContent = code32Result;
+      } else if (formatName === "QR_CODE") {
+        latestFormatEl.textContent = "QR CODE";
+        latestFormatEl.className = "format-chip qr";
+        code32Container.classList.remove('visible');
+      } else {
+        latestFormatEl.textContent = formatName;
+        latestFormatEl.className = "format-chip";
+        code32Container.classList.remove('visible');
+      }
+
+      const copyTarget = code32Clean || decodedText;
+      latestCopyBtn.style.display = "flex";
+      latestCopyBtn.onclick = () => copyToClipboard(copyTarget);
+
+      const nowObj = new Date();
+      const timestamp = nowObj.toLocaleDateString('ja-JP') + " " + nowObj.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      scanHistory.unshift({
+        timestamp: timestamp,
+        format: formatName,
+        raw: decodedText,
+        code32: code32Clean || "",
+        judgeStatus: judge.status,
+        judgeLabel: judge.label,
+        copyValue: copyTarget
+      });
+
+      saveData();
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderAll() {
+      document.getElementById('nav-history-count').textContent = scanHistory.length;
+      exportCsvBtn.disabled = scanHistory.length === 0;
+
+      const historyListEl = document.getElementById('history-list');
+      const historyEmptyEl = document.getElementById('history-empty');
+      historyEmptyEl.style.display = scanHistory.length === 0 ? 'block' : 'none';
+      historyListEl.innerHTML = "";
+
+      scanHistory.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'history-card';
+
+        let tagHtml = "";
+        if (item.judgeStatus === "OK") tagHtml = `<span class="mini-tag ok">照合OK</span>`;
+        else if (item.judgeStatus === "NG") tagHtml = `<span class="mini-tag ng">リスト外NG</span>`;
+        else if (item.judgeStatus === "DUP") tagHtml = `<span class="mini-tag dup">重複</span>`;
+
+        const code32Html = item.code32 ? `<div class="history-code32">Code 32: ${escapeHtml(item.code32)}</div>` : '';
+
+        li.innerHTML = `
+          <div class="history-body">
+            <div class="history-meta">${tagHtml}<span>${escapeHtml(item.timestamp)} ・ ${escapeHtml(item.format)}</span></div>
+            <div class="history-code">${escapeHtml(item.raw)}</div>
+            ${code32Html}
+          </div>
+          <button class="btn-copy-mini">コピー</button>
+        `;
+        li.querySelector('.btn-copy-mini').addEventListener('click', () => copyToClipboard(item.copyValue));
+        historyListEl.appendChild(li);
+      });
+
+      const progressCard = document.getElementById('progress-card');
+      const navMasterCount = document.getElementById('nav-master-count');
+      const checklistContainer = document.getElementById('checklist-container');
+      const checklistUl = document.getElementById('checklist-ul');
+
+      if (masterList.length > 0) {
+        const checkedCount = masterList.filter(m => m.checked).length;
+        const total = masterList.length;
+        const pct = Math.round((checkedCount / total) * 100);
+
+        progressCard.classList.add('active');
+        document.getElementById('progress-text').textContent = `${checkedCount} / ${total} 件完了 (${pct}%)`;
+        document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+        navMasterCount.textContent = `${checkedCount}/${total}`;
+
+        checklistContainer.style.display = 'block';
+        checklistUl.innerHTML = "";
+        masterList.forEach(item => {
+          const li = document.createElement('li');
+          li.className = `checklist-item ${item.checked ? 'checked' : ''}`;
+          li.innerHTML = `
+            <span>${escapeHtml(item.code)}</span>
+            <span>${item.checked ? '✅ 済' : '⬜ 未'}</span>
+          `;
+          checklistUl.appendChild(li);
+        });
+      } else {
+        progressCard.classList.remove('active');
+        navMasterCount.textContent = "未設定";
+        checklistContainer.style.display = 'none';
+      }
+    }
+
+    // ==========================================
+    // 6. CSVエクスポート処理
+    // ==========================================
+    exportCsvBtn.addEventListener('click', () => {
+      if (scanHistory.length === 0) return;
+
+      const headers = ["読取日時", "規格", "読取データ(生値)", "Code32変換値", "照合判定"];
+      const rows = scanHistory.map(item => [
+        item.timestamp,
+        item.format,
+        item.raw,
+        item.code32,
+        item.judgeLabel.replace(/^[^\w\u3040-\u30ff\u4e00-\u9faf]+/, '')
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const filename = `label_scan_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("CSVファイルを出力しました");
+    });
+
+    // ==========================================
+    // 7. リスト照合マスタの登録・ファイル読込
+    // ==========================================
+    function parseAndSetMasterList(rawInput) {
+      const items = rawInput
+        .split(/[\r\n,\t]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      const uniqueCodes = [...new Set(items)];
+      masterList = uniqueCodes.map(code => ({ code: code, checked: false }));
+      saveData();
+      renderAll();
+
+      if (masterList.length > 0) {
+        showToast(`${masterList.length}件の照合リストを登録しました`);
+        document.querySelector('.nav-btn[data-view="scan-view"]').click();
+      } else {
+        showToast("照合リストを解除しました");
+      }
+    }
+
+    document.getElementById('save-master-btn').addEventListener('click', () => {
+      parseAndSetMasterList(document.getElementById('master-textarea').value);
+    });
+
+    document.getElementById('master-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target.result;
+        document.getElementById('master-textarea').value = text;
+        parseAndSetMasterList(text);
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById('clear-master-btn').addEventListener('click', () => {
+      if (masterList.length === 0 && !document.getElementById('master-textarea').value) return;
+      if (confirm("照合リストを解除しますか？")) {
+        document.getElementById('master-textarea').value = "";
+        masterList = [];
+        saveData();
+        renderAll();
+        showToast("照合リストを解除しました");
+      }
+    });
+
+    document.getElementById('reset-check-btn').addEventListener('click', () => {
+      if (confirm("すべてのアイテムを「未検品」状態に戻しますか？")) {
+        masterList.forEach(m => m.checked = false);
+        saveData();
+        renderAll();
+        showToast("検品状態をリセットしました");
+      }
+    });
+
+    document.getElementById('clear-history-btn').addEventListener('click', () => {
+      if (scanHistory.length === 0) return;
+      if (confirm("スキャン履歴をすべて削除しますか？")) {
+        scanHistory = [];
+        lastScannedText = "";
+        saveData();
+        renderAll();
+        showToast("履歴を削除しました");
+      }
+    });
+
+    // ==========================================
+    // 8. カメラ起動・停止・ズーム制御
+    // ==========================================
+    async function startScanner() {
+      initAudio();
+      if (isScanning) return;
+
+      if (typeof Html5Qrcode === "undefined") {
+        alert("読み取りライブラリの読み込みが完了していません。ページを再読み込みしてください。");
+        return;
+      }
+
+      try {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: getFormatsForMode(),
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        });
+
+        const config = {
+          fps: 20,
+          qrbox: (w, h) => ({ width: Math.floor(w * 0.82), height: Math.floor(h * 0.70) })
+        };
+
+        await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess, () => {});
+
+        isScanning = true;
+        standbyOverlay.style.display = "none";
+        hudOverlay.classList.add("active");
+        startBtn.style.display = "none";
+        stopBtn.style.display = "flex";
+        statusPill.classList.add("scanning");
+        statusText.textContent = "スキャン中";
+
+        setupCameraCapabilities();
+      } catch (err) {
+        alert("カメラの起動に失敗しました。\n\n" + err);
+      }
+    }
+
+    function setupCameraCapabilities() {
+      try {
+        const capabilities = html5QrCode.getRunningTrackCapabilities();
+        let hasTools = false;
+
+        if (capabilities.zoom) {
+          const minZ = capabilities.zoom.min || 1;
+          const maxZ = Math.min(capabilities.zoom.max || 3, 4);
+          zoomSlider.min = minZ;
+          zoomSlider.max = maxZ;
+          zoomSlider.step = 0.1;
+          const initialZoom = Math.min(Math.max(1.2, minZ), maxZ);
+          zoomSlider.value = initialZoom;
+          zoomValueEl.textContent = initialZoom.toFixed(1) + "x";
+          html5QrCode.applyVideoConstraints({ advanced: [{ zoom: initialZoom }] });
+          hasTools = true;
+        }
+
+        if (capabilities.torch) {
+          torchBtn.style.display = "flex";
+          hasTools = true;
+        } else {
+          torchBtn.style.display = "none";
+        }
+
+        if (hasTools) cameraTools.classList.add("active");
+      } catch (e) {}
+    }
+
+    zoomSlider.addEventListener('input', () => {
+      const z = parseFloat(zoomSlider.value);
+      zoomValueEl.textContent = z.toFixed(1) + "x";
+      if (isScanning && html5QrCode) {
+        html5QrCode.applyVideoConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      }
+    });
+
+    torchBtn.addEventListener('click', () => {
+      if (!isScanning || !html5QrCode) return;
+      torchOn = !torchOn;
+      html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] })
+        .then(() => torchBtn.classList.toggle('on', torchOn))
+        .catch(() => { torchOn = false; });
+    });
+
+    async function stopScanner() {
+      if (!isScanning || !html5QrCode) return;
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch (e) {}
+
+      isScanning = false;
+      torchOn = false;
+      torchBtn.classList.remove('on');
+      cameraTools.classList.remove("active");
+      hudOverlay.classList.remove("active");
+      standbyOverlay.style.display = "flex";
+      startBtn.style.display = "flex";
+      stopBtn.style.display = "none";
+      statusPill.classList.remove("scanning");
+      statusText.textContent = "待機中";
+    }
+
+    startBtn.addEventListener('click', startScanner);
+    stopBtn.addEventListener('click', stopScanner);
+
+    // 初期データ復元と画面描画
+    loadSavedData();
+    renderAll();
+  </script>
+</body>
+</html>
