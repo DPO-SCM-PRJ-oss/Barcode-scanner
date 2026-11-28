@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
-  <title>LabelScan Pro | 社内ラベル検品・照合スキャナー</title>
+  <title>LabelScan Pro | ラベル検品・棚卸スキャナー</title>
 
   <!-- iPhoneホーム画面用アイコン設定（バーコードアイコン自動生成） -->
   <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="">
@@ -18,7 +18,6 @@
       canvas.height = 180;
       const ctx = canvas.getContext("2d");
 
-      // 背景グラデーション（LabelScan Pro ブランドカラー）
       const grad = ctx.createLinearGradient(0, 0, 180, 180);
       grad.addColorStop(0, "#1e3a8a");
       grad.addColorStop(0.5, "#2563eb");
@@ -26,21 +25,15 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 180, 180);
 
-      // 四隅のガイドフレーム
       ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
       const m = 26, len = 22;
-      // 左上
       ctx.beginPath(); ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m); ctx.stroke();
-      // 右上
       ctx.beginPath(); ctx.moveTo(180 - m - len, m); ctx.lineTo(180 - m, m); ctx.lineTo(180 - m, m + len); ctx.stroke();
-      // 左下
       ctx.beginPath(); ctx.moveTo(m, 180 - m - len); ctx.lineTo(m, 180 - m); ctx.lineTo(m + len, 180 - m); ctx.stroke();
-      // 右下
       ctx.beginPath(); ctx.moveTo(180 - m - len, 180 - m); ctx.lineTo(180 - m, 180 - m); ctx.lineTo(180 - m, 180 - m - len); ctx.stroke();
 
-      // バーコードの縦線
       const bars = [
         [44, 6], [54, 3], [62, 8], [75, 4], [83, 6],
         [94, 3], [102, 7], [114, 4], [122, 6], [132, 4]
@@ -50,7 +43,6 @@
         ctx.fillRect(x, 48, w, 84);
       });
 
-      // 中央のスキャンレーザーライン
       ctx.fillStyle = "#38bdf8";
       ctx.shadowColor = "#ffffff";
       ctx.shadowBlur = 8;
@@ -94,6 +86,7 @@
       --bg-light: #f1f5f9;
       --primary: #2563eb;
       --primary-glow: rgba(37, 99, 235, 0.35);
+      --indigo: #4f46e5;
       --success: #10b981;
       --success-bg: #ecfdf5;
       --success-text: #065f46;
@@ -121,7 +114,7 @@
       color: var(--text-main);
       margin: 0;
       padding: 0;
-      padding-bottom: env(safe-area-inset-bottom, 36px);
+      padding-bottom: env(safe-area-inset-bottom, 40px);
       min-height: 100vh;
     }
 
@@ -238,7 +231,7 @@
     .viewfinder-wrapper {
       position: relative;
       width: 100%;
-      height: 270px;
+      height: 250px;
       background: #020617;
       border-radius: var(--radius-lg);
       overflow: hidden;
@@ -273,15 +266,15 @@
       padding: 20px;
     }
     .standby-icon {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       border-radius: 14px;
       background: rgba(59, 130, 246, 0.15);
       border: 1px solid rgba(59, 130, 246, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       color: #60a5fa;
     }
 
@@ -374,10 +367,10 @@
     }
     .btn-main {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border: none;
       border-radius: 14px;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
       color: #fff;
       background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
@@ -400,11 +393,11 @@
       padding: 16px;
     }
 
-    /* ワークスペース切替ナビ */
+    /* 3タブ切替ナビ */
     .workspace-nav {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
       margin-bottom: 16px;
       background: #e2e8f0;
       padding: 4px;
@@ -413,16 +406,17 @@
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 10px 8px;
+      padding: 9px 4px;
       border-radius: 9px;
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: #475569;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 2px;
     }
     .nav-btn.active {
       background: #fff;
@@ -432,7 +426,7 @@
     .nav-badge {
       background: #cbd5e1;
       color: #1e293b;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       padding: 1px 7px;
       border-radius: 999px;
     }
@@ -451,18 +445,9 @@
       margin-bottom: 18px;
       transition: all 0.2s;
     }
-    .result-card.judge-ok {
-      border-color: var(--success);
-      background: #f6fef9;
-    }
-    .result-card.judge-ng {
-      border-color: var(--danger);
-      background: #fff8f8;
-    }
-    .result-card.judge-dup {
-      border-color: var(--warning);
-      background: #fffdf5;
-    }
+    .result-card.judge-ok { border-color: var(--success); background: #f6fef9; }
+    .result-card.judge-ng { border-color: var(--danger); background: #fff8f8; }
+    .result-card.judge-dup { border-color: var(--warning); background: #fffdf5; }
 
     .card-top {
       display: flex;
@@ -538,7 +523,7 @@
       gap: 6px;
     }
 
-    /* 照合進捗バー（リスト登録時のみ表示） */
+    /* 照合進捗バー */
     .progress-card {
       display: none;
       background: var(--bg-card);
@@ -569,7 +554,7 @@
       transition: width 0.3s ease;
     }
 
-    /* アクションツールバー（CSV出力・クリア） */
+    /* ツールバー */
     .toolbar-row {
       display: flex;
       gap: 8px;
@@ -577,37 +562,182 @@
     }
     .btn-csv {
       flex: 1;
-      padding: 12px;
+      padding: 12px 10px;
       border-radius: 11px;
       border: none;
       background: #059669;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
     }
-    .btn-csv:disabled {
+    .btn-mail {
+      flex: 1;
+      padding: 12px 10px;
+      border-radius: 11px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+    .btn-csv:disabled, .btn-mail:disabled {
       background: #cbd5e1;
       box-shadow: none;
       cursor: not-allowed;
     }
     .btn-danger-outline {
-      padding: 12px 14px;
+      padding: 12px 12px;
       border-radius: 11px;
       border: 1px solid #fecaca;
       background: #fff;
       color: var(--danger);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
 
-    /* 履歴カード */
+    /* 棚卸フォームカード */
+    .inv-form-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+    .inv-date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .form-hint {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .input-text {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      background: #f8fafc;
+      color: var(--text-main);
+    }
+    .input-text:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .qty-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .input-qty {
+      flex: 1;
+      padding: 12px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .input-qty:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .qty-step-btn {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .qty-step-btn:active {
+      background: #e2e8f0;
+    }
+
+    .inv-option-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .btn-inv-add {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    }
+    .btn-inv-add:active {
+      transform: scale(0.98);
+    }
+
+    /* 棚卸集計サマリー */
+    .inv-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* 履歴・棚卸リストカード */
     .history-list {
       list-style: none;
       padding: 0;
@@ -668,12 +798,33 @@
       color: #059669;
       margin-top: 2px;
     }
+    .inv-qty-pill {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      white-space: nowrap;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
     .btn-copy-mini {
       padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-del-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: #fff;
+      color: var(--danger);
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -686,10 +837,7 @@
       border: 1px solid var(--border-light);
       margin-bottom: 16px;
     }
-    .master-card h3 {
-      margin: 0 0 6px;
-      font-size: 0.98rem;
-    }
+    .master-card h3 { margin: 0 0 6px; font-size: 0.98rem; }
     .master-desc {
       font-size: 0.8rem;
       color: var(--text-muted);
@@ -763,7 +911,7 @@
       color: #fff;
       padding: 11px 22px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
@@ -806,14 +954,14 @@
 
       <div id="standby-overlay" class="standby-overlay">
         <div class="standby-icon">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
             <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
             <line x1="7" y1="12" x2="17" y2="12"></line>
           </svg>
         </div>
-        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 4px;">カメラ停止中</div>
-        <div style="font-size: 0.78rem;">下のボタンからスキャンを開始してください</div>
+        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 3px; font-size:0.9rem;">カメラ停止中</div>
+        <div style="font-size: 0.76rem;">下のボタンからスキャンを開始してください</div>
       </div>
 
       <div id="hud-overlay" class="hud-overlay">
@@ -840,19 +988,24 @@
   <!-- 下部コンテンツ -->
   <div class="content-area">
 
-    <!-- ワークスペース切替タブ -->
+    <!-- 3ワークスペース切替タブ -->
     <div class="workspace-nav">
       <button class="nav-btn active" data-view="scan-view">
-        スキャン・履歴 <span id="nav-history-count" class="nav-badge">0</span>
+        <span>スキャン履歴</span>
+        <span id="nav-history-count" class="nav-badge">0</span>
+      </button>
+      <button class="nav-btn" data-view="inventory-view">
+        <span>📦 棚卸カウント</span>
+        <span id="nav-inv-count" class="nav-badge">0件</span>
       </button>
       <button class="nav-btn" data-view="verify-view">
-        リスト照合設定 <span id="nav-master-count" class="nav-badge">未設定</span>
+        <span>リスト照合</span>
+        <span id="nav-master-count" class="nav-badge">未設定</span>
       </button>
     </div>
 
     <!-- ==================== ビュー1: スキャン＆CSV出力 ==================== -->
     <div id="scan-view">
-      <!-- リスト照合進捗バー（リスト設定時のみ表示） -->
       <div id="progress-card" class="progress-card">
         <div class="progress-header">
           <span>📋 リスト照合進捗</span>
@@ -863,7 +1016,6 @@
         </div>
       </div>
 
-      <!-- 最新結果カード -->
       <div class="result-card" id="latest-card">
         <div class="card-top">
           <span id="judge-banner" class="judge-banner">スキャン待機中</span>
@@ -879,9 +1031,8 @@
         <button id="latest-copy-btn" class="btn-copy-primary">📋 読み取り結果をコピー</button>
       </div>
 
-      <!-- CSV出力＆クリアボタン -->
       <div class="toolbar-row">
-        <button id="export-csv-btn" class="btn-csv" disabled>📥 CSVダウンロード</button>
+        <button id="export-csv-btn" class="btn-csv" disabled>📥 CSV保存</button>
         <button id="clear-history-btn" class="btn-danger-outline">履歴消去</button>
       </div>
 
@@ -891,7 +1042,61 @@
       <ul id="history-list" class="history-list"></ul>
     </div>
 
-    <!-- ==================== ビュー2: リスト照合設定 ==================== -->
+    <!-- ==================== ビュー2: 棚卸カウント機能 ==================== -->
+    <div id="inventory-view" style="display: none;">
+      <div class="inv-form-card">
+        <div class="inv-date-badge">
+          📅 棚卸実施日: <span id="inv-today-display">----/--/--</span>（自動記録）
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inv-item-name">
+            <span>品名 / 商品コード</span>
+            <span class="form-hint">バーコード読取 または 手入力</span>
+          </label>
+          <input type="text" id="inv-item-name" class="input-text" placeholder="スキャンで自動入力、または直接入力" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inv-item-qty">
+            <span>数量</span>
+            <span class="form-hint">タップでテンキー表示</span>
+          </label>
+          <div class="qty-row">
+            <button type="button" class="qty-step-btn" data-delta="-1">-1</button>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" id="inv-item-qty" class="input-qty" value="1" placeholder="0">
+            <button type="button" class="qty-step-btn" data-delta="1">+1</button>
+            <button type="button" class="qty-step-btn" data-delta="10">+10</button>
+          </div>
+        </div>
+
+        <label class="inv-option-row">
+          <input type="checkbox" id="inv-auto-add-scan">
+          <span>バーコード読取時に数量「1」で即座に棚卸リストへ自動登録する</span>
+        </label>
+
+        <button type="button" id="inv-add-btn" class="btn-inv-add">➕ 棚卸リストに追加する</button>
+      </div>
+
+      <!-- 棚卸集計＆CSV・メール出力 -->
+      <div class="inv-summary-bar">
+        <span>登録明細: <strong id="inv-total-lines">0</strong> 件</span>
+        <span>合計数量: <strong id="inv-total-qty">0</strong> 個</span>
+      </div>
+
+      <div class="toolbar-row">
+        <button type="button" id="inv-mail-btn" class="btn-mail" disabled>✉️ CSVをメール転送</button>
+        <button type="button" id="inv-csv-btn" class="btn-csv" disabled>📥 CSV保存</button>
+        <button type="button" id="inv-clear-btn" class="btn-danger-outline">全消去</button>
+      </div>
+
+      <div id="inv-empty" class="empty-box">
+        棚卸データはまだありません。<br>上のフォームからバーコード読取または手入力で登録してください。
+      </div>
+      <ul id="inv-list" class="history-list"></ul>
+    </div>
+
+    <!-- ==================== ビュー3: リスト照合設定 ==================== -->
     <div id="verify-view" style="display: none;">
       <div class="master-card">
         <h3>照合用正解リストの登録</h3>
@@ -1016,9 +1221,19 @@
     // ==========================================
     const STORAGE_HISTORY_KEY = "labelscan_history_v1";
     const STORAGE_MASTER_KEY = "labelscan_master_v1";
+    const STORAGE_INV_KEY = "labelscan_inventory_v1";
 
     let scanHistory = [];
     let masterList = [];
+    // inventoryList: [{ id, date, time, name, qty, inputMethod }]
+    let inventoryList = [];
+    let activeWorkspace = "scan-view";
+
+    function getTodayDateString() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    }
 
     function loadSavedData() {
       try {
@@ -1030,6 +1245,9 @@
           masterList = JSON.parse(savedMaster);
           document.getElementById('master-textarea').value = masterList.map(m => m.code).join("\n");
         }
+
+        const savedInv = localStorage.getItem(STORAGE_INV_KEY);
+        if (savedInv) inventoryList = JSON.parse(savedInv);
       } catch (e) {}
     }
 
@@ -1037,6 +1255,7 @@
       try {
         localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(scanHistory));
         localStorage.setItem(STORAGE_MASTER_KEY, JSON.stringify(masterList));
+        localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(inventoryList));
       } catch (e) {}
     }
 
@@ -1097,16 +1316,30 @@
     const latestCopyBtn = document.getElementById('latest-copy-btn');
     const exportCsvBtn = document.getElementById('export-csv-btn');
 
+    // 棚卸フォーム要素
+    const invTodayDisplay = document.getElementById('inv-today-display');
+    const invItemNameInput = document.getElementById('inv-item-name');
+    const invItemQtyInput = document.getElementById('inv-item-qty');
+    const invAutoAddCheck = document.getElementById('inv-auto-add-scan');
+    const invCsvBtn = document.getElementById('inv-csv-btn');
+    const invMailBtn = document.getElementById('inv-mail-btn');
+
+    invTodayDisplay.textContent = getTodayDateString();
+
+    // 3ワークスペースタブ切替
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const target = btn.dataset.view;
-        document.getElementById('scan-view').style.display = target === 'scan-view' ? 'block' : 'none';
-        document.getElementById('verify-view').style.display = target === 'verify-view' ? 'block' : 'none';
+        activeWorkspace = btn.dataset.view;
+        document.getElementById('scan-view').style.display = activeWorkspace === 'scan-view' ? 'block' : 'none';
+        document.getElementById('inventory-view').style.display = activeWorkspace === 'inventory-view' ? 'block' : 'none';
+        document.getElementById('verify-view').style.display = activeWorkspace === 'verify-view' ? 'block' : 'none';
+        invTodayDisplay.textContent = getTodayDateString();
       });
     });
 
+    // 読取フォーマットタブ切替
     document.querySelectorAll('.mode-tab').forEach(tab => {
       tab.addEventListener('click', async () => {
         if (tab.dataset.mode === currentMode) return;
@@ -1161,58 +1394,80 @@
         code32Result = decodeCode32(decodedText);
       }
       const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
+      const resolvedValue = code32Clean || decodedText;
 
-      const judge = evaluateMatch(decodedText, code32Clean);
-      triggerFeedback(judge.status);
+      // 棚卸タブが開いている場合の連動処理
+      if (activeWorkspace === "inventory-view") {
+        triggerFeedback("OK");
+        invItemNameInput.value = resolvedValue;
+        invTodayDisplay.textContent = getTodayDateString();
 
-      latestCard.className = "result-card";
-      judgeBanner.className = "judge-banner";
-      if (judge.status === "OK") {
-        latestCard.classList.add("judge-ok");
-        judgeBanner.classList.add("ok");
-      } else if (judge.status === "NG") {
-        latestCard.classList.add("judge-ng");
-        judgeBanner.classList.add("ng");
-      } else if (judge.status === "DUP") {
-        latestCard.classList.add("judge-dup");
-        judgeBanner.classList.add("dup");
-      }
-      judgeBanner.textContent = judge.label;
-
-      latestTextEl.textContent = decodedText;
-      latestTextEl.classList.add('has-value');
-
-      if (code32Result) {
-        latestFormatEl.textContent = "CODE 39 → CODE 32";
-        latestFormatEl.className = "format-chip code32";
-        code32Container.classList.add('visible');
-        code32TextEl.textContent = code32Result;
-      } else if (formatName === "QR_CODE") {
-        latestFormatEl.textContent = "QR CODE";
-        latestFormatEl.className = "format-chip qr";
-        code32Container.classList.remove('visible');
+        if (invAutoAddCheck.checked) {
+          addInventoryRecord(resolvedValue, 1, "バーコード自動");
+          invItemNameInput.value = "";
+          invItemQtyInput.value = "1";
+        } else {
+          invItemQtyInput.value = "1";
+          invItemQtyInput.focus();
+          invItemQtyInput.select();
+          showToast(`品名セット完了: ${resolvedValue}`);
+        }
       } else {
-        latestFormatEl.textContent = formatName;
-        latestFormatEl.className = "format-chip";
-        code32Container.classList.remove('visible');
+        // 通常・照合モード
+        const judge = evaluateMatch(decodedText, code32Clean);
+        triggerFeedback(judge.status);
+
+        latestCard.className = "result-card";
+        judgeBanner.className = "judge-banner";
+        if (judge.status === "OK") {
+          latestCard.classList.add("judge-ok");
+          judgeBanner.classList.add("ok");
+        } else if (judge.status === "NG") {
+          latestCard.classList.add("judge-ng");
+          judgeBanner.classList.add("ng");
+        } else if (judge.status === "DUP") {
+          latestCard.classList.add("judge-dup");
+          judgeBanner.classList.add("dup");
+        }
+        judgeBanner.textContent = judge.label;
+
+        latestTextEl.textContent = decodedText;
+        latestTextEl.classList.add('has-value');
+
+        if (code32Result) {
+          latestFormatEl.textContent = "CODE 39 → CODE 32";
+          latestFormatEl.className = "format-chip code32";
+          code32Container.classList.add('visible');
+          code32TextEl.textContent = code32Result;
+        } else if (formatName === "QR_CODE") {
+          latestFormatEl.textContent = "QR CODE";
+          latestFormatEl.className = "format-chip qr";
+          code32Container.classList.remove('visible');
+        } else {
+          latestFormatEl.textContent = formatName;
+          latestFormatEl.className = "format-chip";
+          code32Container.classList.remove('visible');
+        }
+
+        latestCopyBtn.style.display = "flex";
+        latestCopyBtn.onclick = () => copyToClipboard(resolvedValue);
+
+        const nowObj = new Date();
+        const timestamp = getTodayDateString() + " " + nowObj.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        scanHistory.unshift({
+          timestamp: timestamp,
+          format: formatName,
+          raw: decodedText,
+          code32: code32Clean || "",
+          judgeStatus: judge.status,
+          judgeLabel: judge.label,
+          copyValue: resolvedValue
+        });
+
+        // 棚卸入力欄にも最新読取値をセットしておく（タブ移動後にすぐ数量入力可能）
+        invItemNameInput.value = resolvedValue;
       }
-
-      const copyTarget = code32Clean || decodedText;
-      latestCopyBtn.style.display = "flex";
-      latestCopyBtn.onclick = () => copyToClipboard(copyTarget);
-
-      const nowObj = new Date();
-      const timestamp = nowObj.toLocaleDateString('ja-JP') + " " + nowObj.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-      scanHistory.unshift({
-        timestamp: timestamp,
-        format: formatName,
-        raw: decodedText,
-        code32: code32Clean || "",
-        judgeStatus: judge.status,
-        judgeLabel: judge.label,
-        copyValue: copyTarget
-      });
 
       saveData();
       renderAll();
@@ -1223,6 +1478,7 @@
     }
 
     function renderAll() {
+      // 1. スキャン履歴描画
       document.getElementById('nav-history-count').textContent = scanHistory.length;
       exportCsvBtn.disabled = scanHistory.length === 0;
 
@@ -1254,6 +1510,41 @@
         historyListEl.appendChild(li);
       });
 
+      // 2. 棚卸リスト描画
+      document.getElementById('nav-inv-count').textContent = `${inventoryList.length}件`;
+      document.getElementById('inv-total-lines').textContent = inventoryList.length;
+      const totalQty = inventoryList.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      document.getElementById('inv-total-qty').textContent = totalQty.toLocaleString();
+
+      invCsvBtn.disabled = inventoryList.length === 0;
+      invMailBtn.disabled = inventoryList.length === 0;
+
+      const invListEl = document.getElementById('inv-list');
+      const invEmptyEl = document.getElementById('inv-empty');
+      invEmptyEl.style.display = inventoryList.length === 0 ? 'block' : 'none';
+      invListEl.innerHTML = "";
+
+      inventoryList.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'history-card';
+        li.innerHTML = `
+          <div class="history-body">
+            <div class="history-meta">📅 ${escapeHtml(item.date)} ${escapeHtml(item.time)} ・ ${escapeHtml(item.inputMethod)}</div>
+            <div class="history-code">${escapeHtml(item.name)}</div>
+          </div>
+          <div class="inv-qty-pill">${Number(item.qty).toLocaleString()} 個</div>
+          <button class="btn-del-item" title="削除">削除</button>
+        `;
+        li.querySelector('.btn-del-item').addEventListener('click', () => {
+          inventoryList.splice(idx, 1);
+          saveData();
+          renderAll();
+          showToast("1件削除しました");
+        });
+        invListEl.appendChild(li);
+      });
+
+      // 3. リスト照合進捗＆チェックリスト更新
       const progressCard = document.getElementById('progress-card');
       const navMasterCount = document.getElementById('nav-master-count');
       const checklistContainer = document.getElementById('checklist-container');
@@ -1288,11 +1579,144 @@
     }
 
     // ==========================================
-    // 6. CSVエクスポート処理
+    // 6. 棚卸カウント操作・CSV出力・メール転送
     // ==========================================
+    // 数量クイック増減ボタン
+    document.querySelectorAll('.qty-step-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = parseInt(btn.dataset.delta, 10);
+        const current = parseInt(invItemQtyInput.value.replace(/[^0-9]/g, ''), 10) || 0;
+        const next = Math.max(1, current + delta);
+        invItemQtyInput.value = String(next);
+      });
+    });
+
+    // 全角数字などを半角数字に正規化
+    invItemQtyInput.addEventListener('input', () => {
+      const half = invItemQtyInput.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      invItemQtyInput.value = half.replace(/[^0-9]/g, '');
+    });
+
+    function addInventoryRecord(name, qty, method) {
+      const now = new Date();
+      const dateStr = getTodayDateString();
+      const timeStr = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      inventoryList.unshift({
+        id: Date.now(),
+        date: dateStr,
+        time: timeStr,
+        name: name,
+        qty: qty,
+        inputMethod: method
+      });
+      saveData();
+      renderAll();
+      showToast(`棚卸登録: ${name}（${qty}個）`);
+    }
+
+    document.getElementById('inv-add-btn').addEventListener('click', () => {
+      const name = invItemNameInput.value.trim();
+      const qty = parseInt(invItemQtyInput.value, 10);
+
+      if (!name) {
+        alert("品名または商品コードを入力（またはバーコード読み取り）してください。");
+        invItemNameInput.focus();
+        return;
+      }
+      if (!qty || qty <= 0) {
+        alert("数量は1以上の数字を入力してください。");
+        invItemQtyInput.focus();
+        return;
+      }
+
+      addInventoryRecord(name, qty, "手入力/確定");
+      invItemNameInput.value = "";
+      invItemQtyInput.value = "1";
+    });
+
+    document.getElementById('inv-clear-btn').addEventListener('click', () => {
+      if (inventoryList.length === 0) return;
+      if (confirm("棚卸データをすべて消去しますか？")) {
+        inventoryList = [];
+        saveData();
+        renderAll();
+        showToast("棚卸データを消去しました");
+      }
+    });
+
+    function buildInventoryCsvData() {
+      const headers = ["棚卸実施日", "登録時刻", "品名", "数量", "登録方法"];
+      const rows = inventoryList.map(item => [
+        item.date,
+        item.time,
+        item.name,
+        item.qty,
+        item.inputMethod
+      ]);
+      const csvText = [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const filename = `tanaoroshi_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+      const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
+      return { csvText, filename, blob };
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // 棚卸CSVダウンロード
+    invCsvBtn.addEventListener('click', () => {
+      if (inventoryList.length === 0) return;
+      const { blob, filename } = buildInventoryCsvData();
+      downloadBlob(blob, filename);
+      showToast("棚卸CSVを保存しました");
+    });
+
+    // 棚卸CSVメール転送（iOS共有シートによるCSVファイル添付優先＋mailtoフォールバック）
+    invMailBtn.addEventListener('click', async () => {
+      if (inventoryList.length === 0) return;
+      const { csvText, filename, blob } = buildInventoryCsvData();
+      const today = getTodayDateString();
+      const totalQty = inventoryList.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      const subject = `【棚卸データ】${today} 実施分（${inventoryList.length}件 / 計${totalQty}個）`;
+      const bodyText = `棚卸実施日: ${today}\n登録明細数: ${inventoryList.length}件\n合計数量: ${totalQty}個\n\n添付のCSVファイルをご確認ください。`;
+
+      try {
+        const file = new File([blob], filename, { type: "text/csv" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: subject,
+            text: bodyText,
+            files: [file]
+          });
+          showToast("共有メニューを開きました");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // ユーザーキャンセル時は何もしない
+      }
+
+      // ファイル直接共有非対応環境向けフォールバック：CSV保存後にメール作成画面を起動
+      downloadBlob(blob, filename);
+      const mailBody = `${bodyText}\n\n--- CSVデータ明細 ---\n${csvText}`;
+      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
+    });
+
+    // 通常スキャン履歴のCSVダウンロード
     exportCsvBtn.addEventListener('click', () => {
       if (scanHistory.length === 0) return;
-
       const headers = ["読取日時", "規格", "読取データ(生値)", "Code32変換値", "照合判定"];
       const rows = scanHistory.map(item => [
         item.timestamp,
@@ -1301,26 +1725,15 @@
         item.code32,
         item.judgeLabel.replace(/^[^\w\u3040-\u30ff\u4e00-\u9faf]+/, '')
       ]);
-
       const csvContent = [headers, ...rows]
         .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
         .join("\r\n");
 
       const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const filename = `label_scan_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
+      downloadBlob(blob, filename);
       showToast("CSVファイルを出力しました");
     });
 
