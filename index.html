@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
-  <title>LabelScan Pro | ラベル検品・棚卸スキャナー</title>
+  <title>LabelScan Pro | ラベル検品・棚卸OCRスキャナー</title>
 
   <!-- iPhoneホーム画面用アイコン設定（バーコードアイコン自動生成） -->
   <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="">
@@ -54,28 +54,47 @@
     })();
   </script>
 
-  <!-- 複数CDNフォールバック読み込み -->
+  <!-- 複数CDNフォールバック読み込み（html5-qrcode + Tesseract.js OCR） -->
   <script>
-    (function loadScannerLib() {
-      const cdnUrls = [
-        "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
-        "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
-        "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
-      ];
-      let index = 0;
-      function tryLoad() {
-        if (typeof Html5Qrcode !== "undefined") return;
-        if (index >= cdnUrls.length) {
-          alert("スキャナープログラムの読み込みに失敗しました。通信環境を確認してください。");
-          return;
+    (function loadLibraries() {
+      function loadWithFallback(urls, checkFn, onFail) {
+        let index = 0;
+        function tryLoad() {
+          if (checkFn()) return;
+          if (index >= urls.length) {
+            if (onFail) onFail();
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = urls[index++];
+          script.async = true;
+          script.onerror = tryLoad;
+          document.head.appendChild(script);
         }
-        const script = document.createElement("script");
-        script.src = cdnUrls[index++];
-        script.async = false;
-        script.onerror = tryLoad;
-        document.head.appendChild(script);
+        tryLoad();
       }
-      tryLoad();
+
+      // 1. バーコードライブラリ
+      loadWithFallback(
+        [
+          "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
+          "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+          "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+        ],
+        () => typeof Html5Qrcode !== "undefined",
+        () => alert("スキャナープログラムの読み込みに失敗しました。通信環境を確認してください。")
+      );
+
+      // 2. OCRライブラリ (Tesseract.js v5)
+      loadWithFallback(
+        [
+          "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+          "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"
+        ],
+        () => typeof Tesseract !== "undefined",
+        null
+      );
     })();
   </script>
 
@@ -118,7 +137,6 @@
       min-height: 100vh;
     }
 
-    /* 判定別フラッシュオーバーレイ */
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -393,7 +411,6 @@
       padding: 16px;
     }
 
-    /* 3タブ切替ナビ */
     .workspace-nav {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -609,7 +626,7 @@
       white-space: nowrap;
     }
 
-    /* 棚卸フォームカード */
+    /* 棚卸フォームカード & OCRパネル */
     .inv-form-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
@@ -628,8 +645,68 @@
       font-weight: 800;
       padding: 6px 12px;
       border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* OCRキャプチャボックス */
+    .ocr-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
       margin-bottom: 14px;
     }
+    .ocr-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .ocr-box-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #334155;
+    }
+    .ocr-lang-select {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text-main);
+    }
+    .btn-ocr-capture {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    }
+    .btn-ocr-capture:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: wait;
+    }
+    .ocr-status-text {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 6px;
+      text-align: center;
+      display: none;
+    }
+
     .form-group {
       margin-bottom: 14px;
     }
@@ -723,7 +800,6 @@
       transform: scale(0.98);
     }
 
-    /* 棚卸集計サマリー */
     .inv-summary-bar {
       display: flex;
       justify-content: space-between;
@@ -1042,19 +1118,34 @@
       <ul id="history-list" class="history-list"></ul>
     </div>
 
-    <!-- ==================== ビュー2: 棚卸カウント機能 ==================== -->
+    <!-- ==================== ビュー2: 棚卸カウント機能（OCR対応） ==================== -->
     <div id="inventory-view" style="display: none;">
       <div class="inv-form-card">
         <div class="inv-date-badge">
           📅 棚卸実施日: <span id="inv-today-display">----/--/--</span>（自動記録）
         </div>
 
+        <!-- OCR文字認識ボックス -->
+        <div class="ocr-box">
+          <div class="ocr-box-header">
+            <span class="ocr-box-title">🔤 ラベル文字読み取り (OCR)</span>
+            <select id="ocr-lang-select" class="ocr-lang-select">
+              <option value="eng">英数字・型番（高速・高精度）</option>
+              <option value="jpn+eng">日本語＋英数字（品名向け）</option>
+            </select>
+          </div>
+          <button type="button" id="ocr-capture-btn" class="btn-ocr-capture">
+            🔍 カメラ枠内の文字を読み取る
+          </button>
+          <div id="ocr-status-text" class="ocr-status-text">文字を解析しています...</div>
+        </div>
+
         <div class="form-group">
           <label class="form-label" for="inv-item-name">
             <span>品名 / 商品コード</span>
-            <span class="form-hint">バーコード読取 または 手入力</span>
+            <span class="form-hint">バーコード / OCR / 手入力</span>
           </label>
-          <input type="text" id="inv-item-name" class="input-text" placeholder="スキャンで自動入力、または直接入力" autocomplete="off">
+          <input type="text" id="inv-item-name" class="input-text" placeholder="スキャン・OCRで自動入力、または直接入力" autocomplete="off">
         </div>
 
         <div class="form-group">
@@ -1078,7 +1169,6 @@
         <button type="button" id="inv-add-btn" class="btn-inv-add">➕ 棚卸リストに追加する</button>
       </div>
 
-      <!-- 棚卸集計＆CSV・メール出力 -->
       <div class="inv-summary-bar">
         <span>登録明細: <strong id="inv-total-lines">0</strong> 件</span>
         <span>合計数量: <strong id="inv-total-qty">0</strong> 個</span>
@@ -1091,7 +1181,7 @@
       </div>
 
       <div id="inv-empty" class="empty-box">
-        棚卸データはまだありません。<br>上のフォームからバーコード読取または手入力で登録してください。
+        棚卸データはまだありません。<br>バーコード読取・OCR文字読取・手入力で登録してください。
       </div>
       <ul id="inv-list" class="history-list"></ul>
     </div>
@@ -1225,9 +1315,9 @@
 
     let scanHistory = [];
     let masterList = [];
-    // inventoryList: [{ id, date, time, name, qty, inputMethod }]
     let inventoryList = [];
     let activeWorkspace = "scan-view";
+    let lastInputSource = "手入力";
 
     function getTodayDateString() {
       const d = new Date();
@@ -1316,7 +1406,6 @@
     const latestCopyBtn = document.getElementById('latest-copy-btn');
     const exportCsvBtn = document.getElementById('export-csv-btn');
 
-    // 棚卸フォーム要素
     const invTodayDisplay = document.getElementById('inv-today-display');
     const invItemNameInput = document.getElementById('inv-item-name');
     const invItemQtyInput = document.getElementById('inv-item-qty');
@@ -1326,7 +1415,6 @@
 
     invTodayDisplay.textContent = getTodayDateString();
 
-    // 3ワークスペースタブ切替
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1339,7 +1427,6 @@
       });
     });
 
-    // 読取フォーマットタブ切替
     document.querySelectorAll('.mode-tab').forEach(tab => {
       tab.addEventListener('click', async () => {
         if (tab.dataset.mode === currentMode) return;
@@ -1396,24 +1483,24 @@
       const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
       const resolvedValue = code32Clean || decodedText;
 
-      // 棚卸タブが開いている場合の連動処理
       if (activeWorkspace === "inventory-view") {
         triggerFeedback("OK");
         invItemNameInput.value = resolvedValue;
+        lastInputSource = "バーコード";
         invTodayDisplay.textContent = getTodayDateString();
 
         if (invAutoAddCheck.checked) {
           addInventoryRecord(resolvedValue, 1, "バーコード自動");
           invItemNameInput.value = "";
           invItemQtyInput.value = "1";
+          lastInputSource = "手入力";
         } else {
           invItemQtyInput.value = "1";
           invItemQtyInput.focus();
           invItemQtyInput.select();
-          showToast(`品名セット完了: ${resolvedValue}`);
+          showToast(`バーコード読取完了: ${resolvedValue}`);
         }
       } else {
-        // 通常・照合モード
         const judge = evaluateMatch(decodedText, code32Clean);
         triggerFeedback(judge.status);
 
@@ -1465,8 +1552,8 @@
           copyValue: resolvedValue
         });
 
-        // 棚卸入力欄にも最新読取値をセットしておく（タブ移動後にすぐ数量入力可能）
         invItemNameInput.value = resolvedValue;
+        lastInputSource = "バーコード";
       }
 
       saveData();
@@ -1478,7 +1565,6 @@
     }
 
     function renderAll() {
-      // 1. スキャン履歴描画
       document.getElementById('nav-history-count').textContent = scanHistory.length;
       exportCsvBtn.disabled = scanHistory.length === 0;
 
@@ -1510,7 +1596,6 @@
         historyListEl.appendChild(li);
       });
 
-      // 2. 棚卸リスト描画
       document.getElementById('nav-inv-count').textContent = `${inventoryList.length}件`;
       document.getElementById('inv-total-lines').textContent = inventoryList.length;
       const totalQty = inventoryList.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
@@ -1544,7 +1629,6 @@
         invListEl.appendChild(li);
       });
 
-      // 3. リスト照合進捗＆チェックリスト更新
       const progressCard = document.getElementById('progress-card');
       const navMasterCount = document.getElementById('nav-master-count');
       const checklistContainer = document.getElementById('checklist-container');
@@ -1579,9 +1663,106 @@
     }
 
     // ==========================================
-    // 6. 棚卸カウント操作・CSV出力・メール転送
+    // 6. OCR（カメラ映像からの文字認識）機能
     // ==========================================
-    // 数量クイック増減ボタン
+    const ocrCaptureBtn = document.getElementById('ocr-capture-btn');
+    const ocrStatusText = document.getElementById('ocr-status-text');
+    const ocrLangSelect = document.getElementById('ocr-lang-select');
+    let isOcrRunning = false;
+
+    ocrCaptureBtn.addEventListener('click', async () => {
+      if (isOcrRunning) return;
+
+      if (!isScanning) {
+        alert("先に上部の「📷 スキャンを開始する」を押してカメラを起動し、読み取りたい文字を枠内に映してください。");
+        return;
+      }
+
+      if (typeof Tesseract === "undefined") {
+        alert("OCRエンジンの読み込みが完了していません。通信環境を確認するかページを再読み込みしてください。");
+        return;
+      }
+
+      const video = document.querySelector('#reader video');
+      if (!video || video.videoWidth === 0) {
+        alert("カメラ映像を取得できませんでした。もう一度お試しください。");
+        return;
+      }
+
+      isOcrRunning = true;
+      ocrCaptureBtn.disabled = true;
+      ocrStatusText.style.display = "block";
+      ocrStatusText.textContent = "文字を解析中...（初回は言語データ読込のため数秒かかります）";
+
+      try {
+        // ガイド枠（中央82% x 68%）の領域を切り出してコントラストを強調
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cropW = Math.floor(vw * 0.82);
+        const cropH = Math.floor(vh * 0.68);
+        const cropX = Math.floor((vw - cropW) / 2);
+        const cropY = Math.floor((vh - cropH) / 2);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cropW;
+        canvas.height = cropH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+        // グレースケール＋コントラスト強調で印字文字の認識率を向上
+        const imgData = ctx.getImageData(0, 0, cropW, cropH);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128));
+          data[i] = data[i + 1] = data[i + 2] = contrasted;
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const lang = ocrLangSelect.value;
+        const result = await Tesseract.recognize(canvas, lang, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              ocrStatusText.textContent = `文字認識中... ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+
+        // 改行をスペースにまとめ、前後の不要な記号・空白を整形
+        const rawText = (result.data.text || "")
+          .replace(/[\r\n]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (rawText) {
+          triggerFeedback("OK");
+          invItemNameInput.value = rawText;
+          lastInputSource = "OCR読取";
+          invTodayDisplay.textContent = getTodayDateString();
+          invItemQtyInput.value = "1";
+          invItemQtyInput.focus();
+          invItemQtyInput.select();
+          showToast(`OCR読取完了: ${rawText}`);
+        } else {
+          triggerFeedback("NG");
+          alert("文字を認識できませんでした。\nピントを合わせるか、ズーム・ライトを使って再試行してください。");
+        }
+      } catch (err) {
+        alert("OCR処理中にエラーが発生しました。\n" + err);
+      } finally {
+        isOcrRunning = false;
+        ocrCaptureBtn.disabled = false;
+        ocrStatusText.style.display = "none";
+      }
+    });
+
+    // ==========================================
+    // 7. 棚卸カウント操作・CSV出力・メール転送
+    // ==========================================
+    invItemNameInput.addEventListener('input', () => {
+      lastInputSource = "手入力";
+    });
+
     document.querySelectorAll('.qty-step-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const delta = parseInt(btn.dataset.delta, 10);
@@ -1591,7 +1772,6 @@
       });
     });
 
-    // 全角数字などを半角数字に正規化
     invItemQtyInput.addEventListener('input', () => {
       const half = invItemQtyInput.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
       invItemQtyInput.value = half.replace(/[^0-9]/g, '');
@@ -1620,7 +1800,7 @@
       const qty = parseInt(invItemQtyInput.value, 10);
 
       if (!name) {
-        alert("品名または商品コードを入力（またはバーコード読み取り）してください。");
+        alert("品名または商品コードを入力（またはバーコード / OCR読取）してください。");
         invItemNameInput.focus();
         return;
       }
@@ -1630,9 +1810,10 @@
         return;
       }
 
-      addInventoryRecord(name, qty, "手入力/確定");
+      addInventoryRecord(name, qty, lastInputSource);
       invItemNameInput.value = "";
       invItemQtyInput.value = "1";
+      lastInputSource = "手入力";
     });
 
     document.getElementById('inv-clear-btn').addEventListener('click', () => {
@@ -1676,7 +1857,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // 棚卸CSVダウンロード
     invCsvBtn.addEventListener('click', () => {
       if (inventoryList.length === 0) return;
       const { blob, filename } = buildInventoryCsvData();
@@ -1684,7 +1864,6 @@
       showToast("棚卸CSVを保存しました");
     });
 
-    // 棚卸CSVメール転送（iOS共有シートによるCSVファイル添付優先＋mailtoフォールバック）
     invMailBtn.addEventListener('click', async () => {
       if (inventoryList.length === 0) return;
       const { csvText, filename, blob } = buildInventoryCsvData();
@@ -1705,16 +1884,14 @@
           return;
         }
       } catch (err) {
-        if (err && err.name === "AbortError") return; // ユーザーキャンセル時は何もしない
+        if (err && err.name === "AbortError") return;
       }
 
-      // ファイル直接共有非対応環境向けフォールバック：CSV保存後にメール作成画面を起動
       downloadBlob(blob, filename);
       const mailBody = `${bodyText}\n\n--- CSVデータ明細 ---\n${csvText}`;
       window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
     });
 
-    // 通常スキャン履歴のCSVダウンロード
     exportCsvBtn.addEventListener('click', () => {
       if (scanHistory.length === 0) return;
       const headers = ["読取日時", "規格", "読取データ(生値)", "Code32変換値", "照合判定"];
@@ -1738,7 +1915,7 @@
     });
 
     // ==========================================
-    // 7. リスト照合マスタの登録・ファイル読込
+    // 8. リスト照合マスタの登録・ファイル読込
     // ==========================================
     function parseAndSetMasterList(rawInput) {
       const items = rawInput
@@ -1808,7 +1985,7 @@
     });
 
     // ==========================================
-    // 8. カメラ起動・停止・ズーム制御
+    // 9. カメラ起動・停止・ズーム制御
     // ==========================================
     async function startScanner() {
       initAudio();
@@ -1913,7 +2090,6 @@
     startBtn.addEventListener('click', startScanner);
     stopBtn.addEventListener('click', stopScanner);
 
-    // 初期データ復元と画面描画
     loadSavedData();
     renderAll();
   </script>
