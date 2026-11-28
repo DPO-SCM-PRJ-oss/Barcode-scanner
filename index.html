@@ -8,8 +8,31 @@
   <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
   <title>LabelScan Pro | 社内ラベル検品スキャナー</title>
 
-  <!-- html5-qrcode ライブラリ (CDN) -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- 複数のCDNから確実にライブラリを読み込むフォールバック処理 -->
+  <script>
+    (function loadScannerLib() {
+      const cdnUrls = [
+        "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
+        "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+        "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+      ];
+      let index = 0;
+
+      function tryLoad() {
+        if (typeof Html5Qrcode !== "undefined") return;
+        if (index >= cdnUrls.length) {
+          alert("スキャナープログラムの読み込みに失敗しました。社内ネットワークのフィルタリング設定を確認してください。");
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = cdnUrls[index++];
+        script.async = false;
+        script.onerror = tryLoad;
+        document.head.appendChild(script);
+      }
+      tryLoad();
+    })();
+  </script>
 
   <style>
     :root {
@@ -46,7 +69,6 @@
       min-height: 100vh;
     }
 
-    /* 成功時の全画面フラッシュ */
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -60,7 +82,6 @@
       opacity: 1;
     }
 
-    /* トップダークエリア（ヘッダー＋カメラファインダー） */
     .top-stage {
       background: linear-gradient(180deg, #090d16 0%, #1e293b 100%);
       color: #fff;
@@ -130,7 +151,6 @@
       50% { opacity: 0.35; }
     }
 
-    /* スキャンモード切替タブ */
     .mode-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -157,7 +177,6 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
 
-    /* カメラビューファインダー */
     .viewfinder-wrapper {
       position: relative;
       width: 100%;
@@ -178,13 +197,11 @@
       height: 100% !important;
       object-fit: cover !important;
     }
-    /* ライブラリ標準の枠を非表示にして独自HUDを表示 */
     #reader__scan_region img,
     #reader__dashboard {
       display: none !important;
     }
 
-    /* 待機時プレースホルダー */
     .standby-overlay {
       position: absolute;
       inset: 0;
@@ -211,7 +228,6 @@
       color: #60a5fa;
     }
 
-    /* 独自スキャンガイドHUD（四隅マーカー＋レーザー線） */
     .hud-overlay {
       position: absolute;
       inset: 0;
@@ -258,7 +274,6 @@
       100% { top: 10%; opacity: 0.4; }
     }
 
-    /* ズーム＆ライトツールバー（カメラ稼働中のみ表示） */
     .camera-tools {
       display: none;
       align-items: center;
@@ -301,7 +316,6 @@
       border-color: #f59e0b;
     }
 
-    /* メインアクションボタン */
     .action-bar {
       margin-top: 14px;
     }
@@ -331,12 +345,10 @@
       display: none;
     }
 
-    /* 下部コンテンツエリア */
     .content-area {
       padding: 18px 16px;
     }
 
-    /* 最新スキャン結果カード */
     .result-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
@@ -393,7 +405,6 @@
       color: var(--text-main);
     }
 
-    /* Code 32 変換結果パネル */
     .code32-panel {
       display: none;
       margin-top: 12px;
@@ -439,7 +450,6 @@
       background: #334155;
     }
 
-    /* 履歴リスト */
     .section-header {
       display: flex;
       justify-content: space-between;
@@ -538,7 +548,6 @@
       background: #e2e8f0;
     }
 
-    /* トースト通知 */
     #toast {
       position: fixed;
       bottom: 28px;
@@ -568,7 +577,6 @@
   <div id="flash-overlay"></div>
   <div id="toast">コピーしました</div>
 
-  <!-- 上部ダークステージ -->
   <div class="top-stage">
     <header class="app-header">
       <div class="brand">
@@ -581,14 +589,12 @@
       </div>
     </header>
 
-    <!-- 読取モード切替 -->
     <div class="mode-tabs">
       <button class="mode-tab active" data-mode="ALL">自動 (QR + 39/32)</button>
       <button class="mode-tab" data-mode="QR">QRコード専用</button>
       <button class="mode-tab" data-mode="BARCODE">バーコード専用</button>
     </div>
 
-    <!-- カメラファインダー -->
     <div class="viewfinder-wrapper">
       <div id="reader"></div>
 
@@ -617,14 +623,12 @@
       </div>
     </div>
 
-    <!-- ズーム＆ライト操作バー -->
     <div id="camera-tools" class="camera-tools">
       <span class="zoom-label" id="zoom-value">1.0x</span>
       <input type="range" id="zoom-slider" min="1" max="3" step="0.1" value="1">
       <button type="button" id="torch-btn" class="torch-btn" style="display:none;">🔦 ライト</button>
     </div>
 
-    <!-- 開始/停止ボタン -->
     <div class="action-bar">
       <button id="start-btn" class="btn-main">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -637,9 +641,7 @@
     </div>
   </div>
 
-  <!-- 下部コンテンツ -->
   <div class="content-area">
-    <!-- 最新スキャン結果カード -->
     <div class="result-card" id="latest-card">
       <div class="card-top">
         <span class="card-caption">最新のスキャン結果</span>
@@ -658,7 +660,6 @@
       </button>
     </div>
 
-    <!-- 読み取り履歴 -->
     <div class="section-header">
       <div class="section-title">
         スキャン履歴 <span id="history-count" class="count-badge">0</span>
@@ -673,9 +674,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. サウンド＆フィードバック制御
-    // ==========================================
     let audioCtx = null;
 
     function initAudio() {
@@ -695,7 +693,6 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
-        // 2段階の心地よい電子音（ピポッ）
         osc.type = 'sine';
         osc.frequency.setValueAtTime(1320, now);
         osc.frequency.setValueAtTime(1760, now + 0.06);
@@ -723,9 +720,6 @@
       setTimeout(() => card.classList.remove('highlight'), 900);
     }
 
-    // ==========================================
-    // 2. Code 39 -> Code 32 変換ロジック
-    // ==========================================
     function decodeCode32(code39Text) {
       const charset = "0123456789BCDFGHJKLMNPQRSTUVWXYZ";
       const cleanText = code39Text.trim().toUpperCase();
@@ -751,12 +745,9 @@
       return digits[8] === expectedCheckDigit ? "A" + numStr : "A" + numStr + " (※CD不一致)";
     }
 
-    // ==========================================
-    // 3. スキャナー制御・ズーム・UI管理
-    // ==========================================
     let html5QrCode = null;
     let isScanning = false;
-    let currentMode = "ALL"; // ALL | QR | BARCODE
+    let currentMode = "ALL";
     let torchOn = false;
     let lastScannedText = "";
     let lastScannedTime = 0;
@@ -782,7 +773,6 @@
     const historyEmptyEl = document.getElementById('history-empty');
     const historyCountEl = document.getElementById('history-count');
 
-    // 読取モード切替タブ
     document.querySelectorAll('.mode-tab').forEach(tab => {
       tab.addEventListener('click', async () => {
         if (tab.dataset.mode === currentMode) return;
@@ -798,6 +788,7 @@
     });
 
     function getFormatsForMode() {
+      if (typeof Html5QrcodeSupportedFormats === "undefined") return undefined;
       if (currentMode === "QR") {
         return [Html5QrcodeSupportedFormats.QR_CODE];
       } else if (currentMode === "BARCODE") {
@@ -905,33 +896,30 @@
       return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
-    // カメラ起動処理（高解像度＆広いスキャン領域）
     async function startScanner() {
       initAudio();
       if (isScanning) return;
 
+      if (typeof Html5Qrcode === "undefined") {
+        alert("読み取りライブラリの読み込みが完了していません。ページを再読み込みするか、通信環境を確認してください。");
+        return;
+      }
+
       try {
-        html5QrCode = new Html5QrCode("reader", {
+        html5QrCode = new Html5Qrcode("reader", {
           formatsToSupport: getFormatsForMode(),
           experimentalFeatures: {
-            useBarCodeDetectorIfSupported: true // iOSの高速ネイティブ検出エンジンが使える場合は優先利用
+            useBarCodeDetectorIfSupported: true
           }
         });
 
         const config = {
           fps: 20,
-          // 画面の約80%をスキャン対象にし、離した状態でも素早く認識させる
           qrbox: (viewfinderWidth, viewfinderHeight) => {
             return {
               width: Math.floor(viewfinderWidth * 0.82),
               height: Math.floor(viewfinderHeight * 0.70)
             };
-          },
-          // 高解像度カメラ映像を要求してピント・遠距離認識を向上
-          videoConstraints: {
-            facingMode: "environment",
-            width: { min: 1280, ideal: 1920 },
-            height: { min: 720, ideal: 1080 }
           }
         };
 
@@ -956,20 +944,17 @@
       }
     }
 
-    // ズームとライト（トーチ）機能の初期化
     function setupCameraCapabilities() {
       try {
         const capabilities = html5QrCode.getRunningTrackCapabilities();
         let hasTools = false;
 
-        // ズーム対応チェック
         if (capabilities.zoom) {
           const minZ = capabilities.zoom.min || 1;
           const maxZ = Math.min(capabilities.zoom.max || 3, 4);
           zoomSlider.min = minZ;
           zoomSlider.max = maxZ;
           zoomSlider.step = 0.1;
-          // 初期値を1.3倍程度にするとiPhoneの標準広角レンズの歪みが減りピントが合いやすい
           const initialZoom = Math.min(Math.max(1.2, minZ), maxZ);
           zoomSlider.value = initialZoom;
           zoomValueEl.textContent = initialZoom.toFixed(1) + "x";
@@ -977,7 +962,6 @@
           hasTools = true;
         }
 
-        // ライト対応チェック
         if (capabilities.torch) {
           torchBtn.style.display = "flex";
           hasTools = true;
@@ -988,9 +972,7 @@
         if (hasTools) {
           cameraTools.classList.add("active");
         }
-      } catch (e) {
-        console.log("Track capabilities not supported:", e);
-      }
+      } catch (e) {}
     }
 
     zoomSlider.addEventListener('input', () => {
