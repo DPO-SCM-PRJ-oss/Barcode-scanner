@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- 画面最上部の白ボヤケを防ぐためステータスバーを黒不透明に設定 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#090d16">
   <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
   <title>LabelScan Pro | ラベル検品・棚卸OCRスキャナー</title>
 
@@ -74,7 +76,6 @@
         tryLoad();
       }
 
-      // 1. バーコードライブラリ
       loadWithFallback(
         [
           "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js",
@@ -85,7 +86,6 @@
         () => alert("スキャナープログラムの読み込みに失敗しました。通信環境を確認してください。")
       );
 
-      // 2. OCRライブラリ (Tesseract.js v5)
       loadWithFallback(
         [
           "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
@@ -100,14 +100,20 @@
 
   <style>
     :root {
-      --bg-app: #0f172a;
+      /* ライトモード（デフォルト）変数 */
+      --bg-body: #f1f5f9;
       --bg-card: #ffffff;
-      --bg-light: #f1f5f9;
+      --bg-sub: #f8fafc;
+      --bg-nav: #e2e8f0;
+      --bg-nav-active: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-step-btn: #f1f5f9;
+      --bg-step-btn-active: #e2e8f0;
       --primary: #2563eb;
       --primary-glow: rgba(37, 99, 235, 0.35);
-      --indigo: #4f46e5;
       --success: #10b981;
       --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
       --success-text: #065f46;
       --warning: #f59e0b;
       --warning-bg: #fffbeb;
@@ -118,8 +124,37 @@
       --text-main: #0f172a;
       --text-muted: #64748b;
       --border-light: #e2e8f0;
+      --border-input: #cbd5e1;
+      --chip-bg: #f1f5f9;
+      --chip-text: #475569;
       --radius-lg: 18px;
       --radius-md: 12px;
+    }
+
+    /* ダークモード変数 */
+    body.dark-mode {
+      --bg-body: #0b1120;
+      --bg-card: #1e293b;
+      --bg-sub: #0f172a;
+      --bg-nav: #1e293b;
+      --bg-nav-active: #334155;
+      --bg-input: #0f172a;
+      --bg-step-btn: #334155;
+      --bg-step-btn-active: #475569;
+      --primary: #3b82f6;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --success-border: rgba(16, 185, 129, 0.4);
+      --success-text: #6ee7b7;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --warning-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-text: #fca5a5;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-light: #334155;
+      --border-input: #475569;
+      --chip-bg: #334155;
+      --chip-text: #cbd5e1;
     }
 
     * {
@@ -127,14 +162,24 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      background-color: #090d16;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
-      background-color: var(--bg-light);
+      background-color: var(--bg-body);
       color: var(--text-main);
       margin: 0;
       padding: 0;
       padding-bottom: env(safe-area-inset-bottom, 40px);
       min-height: 100vh;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      transition: background-color 0.2s, color 0.2s;
     }
 
     #flash-overlay {
@@ -158,14 +203,15 @@
       opacity: 1;
     }
 
-    /* 上部ダークステージ */
+    /* 上部ダークステージ（白ボヤケを防ぐくっきりした単色〜濃紺構成） */
     .top-stage {
-      background: linear-gradient(180deg, #090d16 0%, #1e293b 100%);
+      background: #090d16;
       color: #fff;
-      padding: max(env(safe-area-inset-top, 14px), 14px) 16px 20px;
-      border-bottom-left-radius: 26px;
-      border-bottom-right-radius: 26px;
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.35);
+      padding: max(env(safe-area-inset-top, 12px), 12px) 16px 20px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      border-bottom: 1px solid #1e293b;
+      width: 100%;
     }
 
     .app-header {
@@ -173,11 +219,13 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
+      gap: 8px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
     }
     .brand-icon {
       width: 30px;
@@ -189,21 +237,43 @@
       justify-content: center;
       font-weight: 800;
       font-size: 0.95rem;
+      flex-shrink: 0;
     }
     .brand-title {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
+      white-space: nowrap;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .theme-toggle-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.75rem;
+      gap: 5px;
+      font-size: 0.72rem;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
+      background: #1e293b;
       color: #cbd5e1;
+      white-space: nowrap;
     }
     .status-dot {
       width: 7px;
@@ -212,12 +282,11 @@
       background: #64748b;
     }
     .status-pill.scanning {
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.2);
       color: #6ee7b7;
     }
     .status-pill.scanning .status-dot {
       background: #10b981;
-      box-shadow: 0 0 8px #10b981;
       animation: pulse 1.5s infinite;
     }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -225,19 +294,19 @@
     .mode-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background: rgba(15, 23, 42, 0.7);
+      background: #111827;
       padding: 4px;
       border-radius: 10px;
       margin-bottom: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid #1f2937;
     }
     .mode-tab {
       background: transparent;
       border: none;
       color: #94a3b8;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      padding: 7px 4px;
+      padding: 7px 2px;
       border-radius: 7px;
       cursor: pointer;
     }
@@ -249,11 +318,11 @@
     .viewfinder-wrapper {
       position: relative;
       width: 100%;
-      height: 250px;
+      height: 240px;
       background: #020617;
       border-radius: var(--radius-lg);
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid #1e293b;
     }
     #reader {
       width: 100% !important;
@@ -277,15 +346,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      background: #0f172a;
       color: #94a3b8;
       z-index: 5;
       text-align: center;
       padding: 20px;
     }
     .standby-icon {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 14px;
       background: rgba(59, 130, 246, 0.15);
       border: 1px solid rgba(59, 130, 246, 0.35);
@@ -313,7 +382,7 @@
       width: 82%;
       height: 68%;
       border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.38);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.42);
     }
     .corner {
       position: absolute;
@@ -333,7 +402,6 @@
       right: 6%;
       height: 2px;
       background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
-      box-shadow: 0 0 10px #38bdf8;
       animation: scanMove 2.2s ease-in-out infinite;
     }
     @keyframes scanMove {
@@ -347,7 +415,7 @@
       align-items: center;
       gap: 10px;
       margin-top: 10px;
-      background: rgba(255, 255, 255, 0.08);
+      background: #1e293b;
       padding: 8px 12px;
       border-radius: 12px;
     }
@@ -363,16 +431,18 @@
     input[type="range"]#zoom-slider {
       flex: 1;
       accent-color: #38bdf8;
+      min-width: 0;
     }
     .torch-btn {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #334155;
+      border: 1px solid #475569;
       color: #fff;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .torch-btn.on {
       background: #f59e0b;
@@ -392,7 +462,6 @@
       font-weight: 700;
       color: #fff;
       background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
-      box-shadow: 0 6px 18px var(--primary-glow);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -402,53 +471,56 @@
     .btn-main:active { transform: scale(0.98); }
     .btn-main.stop {
       background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
       display: none;
     }
 
     /* 下部ワークスペース */
     .content-area {
-      padding: 16px;
+      padding: 14px;
+      width: 100%;
+      max-width: 100%;
     }
 
     .workspace-nav {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 16px;
-      background: #e2e8f0;
+      gap: 4px;
+      margin-bottom: 14px;
+      background: var(--bg-nav);
       padding: 4px;
       border-radius: 12px;
+      width: 100%;
     }
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 9px 4px;
+      padding: 8px 2px;
       border-radius: 9px;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      color: #475569;
+      color: var(--text-muted);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
+      min-width: 0;
     }
     .nav-btn.active {
-      background: #fff;
+      background: var(--bg-nav-active);
       color: var(--primary);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
     .nav-badge {
-      background: #cbd5e1;
-      color: #1e293b;
-      font-size: 0.68rem;
+      background: rgba(148, 163, 184, 0.25);
+      color: var(--text-main);
+      font-size: 0.66rem;
       padding: 1px 7px;
       border-radius: 999px;
     }
     .nav-btn.active .nav-badge {
-      background: #dbeafe;
+      background: rgba(59, 130, 246, 0.18);
       color: var(--primary);
     }
 
@@ -457,14 +529,14 @@
       background: var(--bg-card);
       border-radius: var(--radius-lg);
       padding: 16px;
-      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
       border: 2px solid var(--border-light);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       transition: all 0.2s;
+      width: 100%;
     }
-    .result-card.judge-ok { border-color: var(--success); background: #f6fef9; }
-    .result-card.judge-ng { border-color: var(--danger); background: #fff8f8; }
-    .result-card.judge-dup { border-color: var(--warning); background: #fffdf5; }
+    .result-card.judge-ok { border-color: var(--success); background: var(--success-bg); }
+    .result-card.judge-ng { border-color: var(--danger); background: var(--danger-bg); }
+    .result-card.judge-dup { border-color: var(--warning); background: var(--warning-bg); }
 
     .card-top {
       display: flex;
@@ -474,33 +546,33 @@
       gap: 8px;
     }
     .judge-banner {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 6px;
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--chip-bg);
+      color: var(--chip-text);
     }
     .judge-banner.ok { background: var(--success); color: #fff; }
     .judge-banner.ng { background: var(--danger); color: #fff; }
     .judge-banner.dup { background: var(--warning); color: #000; }
 
     .format-chip {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 6px;
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--chip-bg);
+      color: var(--chip-text);
     }
     .format-chip.code32 { background: var(--success-bg); color: var(--success-text); }
-    .format-chip.qr { background: #eff6ff; color: #1d4ed8; }
+    .format-chip.qr { background: rgba(59, 130, 246, 0.15); color: var(--primary); }
 
     .scanned-data {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 800;
-      color: #94a3b8;
+      color: var(--text-muted);
       word-break: break-all;
       margin: 6px 0;
     }
@@ -512,15 +584,15 @@
       padding: 10px 12px;
       border-radius: var(--radius-md);
       background: var(--success-bg);
-      border: 1px solid #a7f3d0;
+      border: 1px solid var(--success-border);
     }
     .code32-panel.visible { display: block; }
     .code32-label { font-size: 0.74rem; font-weight: 700; color: var(--success-text); }
     .code32-number {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 800;
-      color: #047857;
+      color: var(--success-text);
     }
 
     .btn-copy-primary {
@@ -539,6 +611,9 @@
       justify-content: center;
       gap: 6px;
     }
+    body.dark-mode .btn-copy-primary {
+      background: var(--primary);
+    }
 
     /* 照合進捗バー */
     .progress-card {
@@ -546,21 +621,21 @@
       background: var(--bg-card);
       border-radius: var(--radius-md);
       padding: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       border: 1px solid var(--border-light);
     }
     .progress-card.active { display: block; }
     .progress-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       margin-bottom: 8px;
     }
     .progress-bar-bg {
       width: 100%;
       height: 10px;
-      background: #e2e8f0;
+      background: var(--bg-nav);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -571,135 +646,141 @@
       transition: width 0.3s ease;
     }
 
-    /* ツールバー */
+    /* ツールバー（画面幅内に収まる柔軟レイアウト） */
     .toolbar-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 12px;
+      width: 100%;
     }
     .btn-csv {
       flex: 1;
-      padding: 12px 10px;
+      min-width: 0;
+      padding: 11px 6px;
       border-radius: 11px;
       border: none;
       background: #059669;
       color: #fff;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+      gap: 4px;
+      white-space: nowrap;
     }
     .btn-mail {
-      flex: 1;
-      padding: 12px 10px;
+      flex: 1.2;
+      min-width: 0;
+      padding: 11px 6px;
       border-radius: 11px;
       border: none;
       background: #2563eb;
       color: #fff;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+      gap: 4px;
+      white-space: nowrap;
     }
     .btn-csv:disabled, .btn-mail:disabled {
-      background: #cbd5e1;
-      box-shadow: none;
+      background: #64748b;
+      opacity: 0.45;
       cursor: not-allowed;
     }
     .btn-danger-outline {
-      padding: 12px 12px;
+      padding: 11px 10px;
       border-radius: 11px;
-      border: 1px solid #fecaca;
-      background: #fff;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--bg-card);
       color: var(--danger);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* 棚卸フォームカード & OCRパネル */
     .inv-form-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 14px;
       border: 1px solid var(--border-light);
-      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      width: 100%;
     }
     .inv-date-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-size: 0.82rem;
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--primary);
+      font-size: 0.8rem;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
       margin-bottom: 12px;
+      max-width: 100%;
     }
 
     /* OCRキャプチャボックス */
     .ocr-box {
-      background: #f8fafc;
-      border: 1.5px solid #cbd5e1;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-input);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 10px;
       margin-bottom: 14px;
+      width: 100%;
     }
     .ocr-box-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .ocr-box-title {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
-      color: #334155;
+      color: var(--text-main);
     }
     .ocr-lang-select {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 4px 6px;
       border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #fff;
+      border: 1px solid var(--border-input);
+      background: var(--bg-card);
       color: var(--text-main);
+      max-width: 100%;
     }
     .btn-ocr-capture {
       width: 100%;
-      padding: 11px;
+      padding: 11px 8px;
       border-radius: 10px;
       border: none;
       background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
     }
     .btn-ocr-capture:disabled {
-      background: #94a3b8;
-      box-shadow: none;
+      background: #64748b;
       cursor: wait;
     }
     .ocr-status-text {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--primary);
       margin-top: 6px;
@@ -709,92 +790,103 @@
 
     .form-group {
       margin-bottom: 14px;
+      width: 100%;
     }
     .form-label {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       color: var(--text-main);
       margin-bottom: 6px;
     }
     .form-hint {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
       color: var(--primary);
     }
     .input-text {
       width: 100%;
-      padding: 12px 14px;
+      min-width: 0;
+      padding: 11px 12px;
       font-size: 1rem;
       font-weight: 700;
-      border: 1.5px solid #cbd5e1;
+      border: 1.5px solid var(--border-input);
       border-radius: 11px;
-      background: #f8fafc;
+      background: var(--bg-input);
       color: var(--text-main);
     }
     .input-text:focus {
       outline: none;
       border-color: var(--primary);
-      background: #fff;
     }
+
+    /* スマホ可視画面完結の数量入力グリッド（横はみ出し完全防止） */
     .qty-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 46px 52px;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      width: 100%;
     }
     .input-qty {
-      flex: 1;
-      padding: 12px;
-      font-size: 1.35rem;
+      width: 100%;
+      min-width: 0;
+      padding: 11px 4px;
+      font-size: 1.25rem;
       font-weight: 800;
       text-align: center;
-      border: 1.5px solid #cbd5e1;
+      border: 1.5px solid var(--border-input);
       border-radius: 11px;
-      background: #f8fafc;
+      background: var(--bg-input);
       color: var(--text-main);
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
     .input-qty:focus {
       outline: none;
       border-color: var(--primary);
-      background: #fff;
     }
     .qty-step-btn {
-      padding: 12px 14px;
+      width: 100%;
+      padding: 12px 0;
       border-radius: 11px;
-      border: 1px solid #cbd5e1;
-      background: #f1f5f9;
-      font-size: 0.95rem;
+      border: 1px solid var(--border-input);
+      background: var(--bg-step-btn);
+      font-size: 0.88rem;
       font-weight: 800;
       color: var(--text-main);
       cursor: pointer;
+      text-align: center;
     }
     .qty-step-btn:active {
-      background: #e2e8f0;
+      background: var(--bg-step-btn-active);
     }
 
     .inv-option-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 14px;
+      line-height: 1.35;
+    }
+    .inv-option-row input[type="checkbox"] {
+      margin-top: 2px;
+      flex-shrink: 0;
     }
     .btn-inv-add {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border: none;
       border-radius: 12px;
       background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
     }
     .btn-inv-add:active {
       transform: scale(0.98);
@@ -808,8 +900,8 @@
       color: #fff;
       padding: 11px 14px;
       border-radius: 11px;
-      margin-bottom: 12px;
-      font-size: 0.85rem;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
       font-weight: 700;
     }
 
@@ -820,33 +912,36 @@
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
+      width: 100%;
     }
     .empty-box {
       text-align: center;
-      padding: 26px 16px;
+      padding: 24px 14px;
       color: var(--text-muted);
-      font-size: 0.86rem;
-      background: rgba(255,255,255,0.65);
+      font-size: 0.84rem;
+      background: var(--bg-card);
       border-radius: var(--radius-md);
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--border-input);
     }
     .history-card {
       background: var(--bg-card);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
+      padding: 11px 12px;
       border: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      width: 100%;
     }
     .history-body { flex: 1; min-width: 0; }
     .history-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 3px;
@@ -854,7 +949,7 @@
     .mini-tag {
       padding: 2px 6px;
       border-radius: 4px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
     }
     .mini-tag.ok { background: var(--success-bg); color: var(--success-text); }
@@ -863,59 +958,66 @@
 
     .history-code {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       font-weight: 700;
       word-break: break-all;
+      color: var(--text-main);
     }
     .history-code32 {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 800;
-      color: #059669;
+      color: var(--success);
       margin-top: 2px;
     }
     .inv-qty-pill {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      padding: 6px 12px;
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--primary);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 5px 10px;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       font-weight: 800;
       white-space: nowrap;
+      flex-shrink: 0;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
     .btn-copy-mini {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-del-item {
       padding: 8px 10px;
       border-radius: 8px;
-      border: 1px solid #fecaca;
-      background: #fff;
-      color: var(--danger);
+      border: 1px solid var(--border-input);
+      background: var(--bg-sub);
+      color: var(--text-main);
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-del-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--bg-card);
+      color: var(--danger);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* リスト照合タブ内UI */
     .master-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 14px;
       border: 1px solid var(--border-light);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .master-card h3 { margin: 0 0 6px; font-size: 0.98rem; }
+    .master-card h3 { margin: 0 0 6px; font-size: 0.96rem; }
     .master-desc {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
       margin: 0 0 12px;
       line-height: 1.45;
@@ -924,7 +1026,9 @@
       width: 100%;
       height: 110px;
       border-radius: 10px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-input);
+      background: var(--bg-input);
+      color: var(--text-main);
       padding: 10px;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       font-size: 0.9rem;
@@ -933,48 +1037,54 @@
     }
     .master-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .btn-primary-sm {
       flex: 1;
-      padding: 11px;
+      padding: 11px 8px;
       border-radius: 10px;
       border: none;
       background: var(--primary);
       color: #fff;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-file-label {
-      padding: 11px 14px;
+      padding: 11px 12px;
       border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
+      border: 1px solid var(--border-input);
+      background: var(--bg-sub);
       color: var(--text-main);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      white-space: nowrap;
     }
     .checklist-item {
       background: var(--bg-card);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
+      gap: 8px;
+    }
+    .checklist-item span:first-child {
+      word-break: break-all;
     }
     .checklist-item.checked {
       background: var(--success-bg);
-      border-color: #a7f3d0;
+      border-color: var(--success-border);
       color: var(--success-text);
     }
 
@@ -983,16 +1093,19 @@
       bottom: 28px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.96);
       color: #fff;
-      padding: 11px 22px;
+      padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: all 0.22s ease;
       z-index: 10000;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
     #toast.show {
@@ -1013,1085 +1126,16 @@
         <div class="brand-icon">LS</div>
         <div class="brand-title">LabelScan Pro</div>
       </div>
-      <div id="status-pill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="status-text">待機中</span>
+      <div class="header-right">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" title="ダークモード切替">🌙 ダーク</button>
+        <div id="status-pill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">待機中</span>
+        </div>
       </div>
     </header>
 
     <div class="mode-tabs">
-      <button class="mode-tab active" data-mode="ALL">自動 (QR + 39/32)</button>
+      <button class="mode-tab active" data-mode="ALL">自動 (QR+39/32)</button>
       <button class="mode-tab" data-mode="QR">QRコード専用</button>
-      <button class="mode-tab" data-mode="BARCODE">バーコード専用</button>
-    </div>
-
-    <div class="viewfinder-wrapper">
-      <div id="reader"></div>
-
-      <div id="standby-overlay" class="standby-overlay">
-        <div class="standby-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
-            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
-            <line x1="7" y1="12" x2="17" y2="12"></line>
-          </svg>
-        </div>
-        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 3px; font-size:0.9rem;">カメラ停止中</div>
-        <div style="font-size: 0.76rem;">下のボタンからスキャンを開始してください</div>
-      </div>
-
-      <div id="hud-overlay" class="hud-overlay">
-        <div class="hud-reticle">
-          <div class="corner tl"></div><div class="corner tr"></div>
-          <div class="corner bl"></div><div class="corner br"></div>
-          <div class="laser-line"></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="camera-tools" class="camera-tools">
-      <span class="zoom-label" id="zoom-value">1.0x</span>
-      <input type="range" id="zoom-slider" min="1" max="3" step="0.1" value="1">
-      <button type="button" id="torch-btn" class="torch-btn" style="display:none;">🔦 ライト</button>
-    </div>
-
-    <div class="action-bar">
-      <button id="start-btn" class="btn-main">📷 スキャンを開始する</button>
-      <button id="stop-btn" class="btn-main stop">⏹ スキャンを停止</button>
-    </div>
-  </div>
-
-  <!-- 下部コンテンツ -->
-  <div class="content-area">
-
-    <!-- 3ワークスペース切替タブ -->
-    <div class="workspace-nav">
-      <button class="nav-btn active" data-view="scan-view">
-        <span>スキャン履歴</span>
-        <span id="nav-history-count" class="nav-badge">0</span>
-      </button>
-      <button class="nav-btn" data-view="inventory-view">
-        <span>📦 棚卸カウント</span>
-        <span id="nav-inv-count" class="nav-badge">0件</span>
-      </button>
-      <button class="nav-btn" data-view="verify-view">
-        <span>リスト照合</span>
-        <span id="nav-master-count" class="nav-badge">未設定</span>
-      </button>
-    </div>
-
-    <!-- ==================== ビュー1: スキャン＆CSV出力 ==================== -->
-    <div id="scan-view">
-      <div id="progress-card" class="progress-card">
-        <div class="progress-header">
-          <span>📋 リスト照合進捗</span>
-          <span id="progress-text">0 / 0 件完了 (0%)</span>
-        </div>
-        <div class="progress-bar-bg">
-          <div id="progress-bar-fill" class="progress-bar-fill"></div>
-        </div>
-      </div>
-
-      <div class="result-card" id="latest-card">
-        <div class="card-top">
-          <span id="judge-banner" class="judge-banner">スキャン待機中</span>
-          <span id="latest-format" class="format-chip">READY</span>
-        </div>
-        <div id="latest-text" class="scanned-data">---</div>
-
-        <div id="code32-container" class="code32-panel">
-          <div class="code32-label">Code 32 (Pharmacode) 変換コード</div>
-          <div id="code32-text" class="code32-number">---</div>
-        </div>
-
-        <button id="latest-copy-btn" class="btn-copy-primary">📋 読み取り結果をコピー</button>
-      </div>
-
-      <div class="toolbar-row">
-        <button id="export-csv-btn" class="btn-csv" disabled>📥 CSV保存</button>
-        <button id="clear-history-btn" class="btn-danger-outline">履歴消去</button>
-      </div>
-
-      <div id="history-empty" class="empty-box">
-        まだ読み取り履歴がありません
-      </div>
-      <ul id="history-list" class="history-list"></ul>
-    </div>
-
-    <!-- ==================== ビュー2: 棚卸カウント機能（OCR対応） ==================== -->
-    <div id="inventory-view" style="display: none;">
-      <div class="inv-form-card">
-        <div class="inv-date-badge">
-          📅 棚卸実施日: <span id="inv-today-display">----/--/--</span>（自動記録）
-        </div>
-
-        <!-- OCR文字認識ボックス -->
-        <div class="ocr-box">
-          <div class="ocr-box-header">
-            <span class="ocr-box-title">🔤 ラベル文字読み取り (OCR)</span>
-            <select id="ocr-lang-select" class="ocr-lang-select">
-              <option value="eng">英数字・型番（高速・高精度）</option>
-              <option value="jpn+eng">日本語＋英数字（品名向け）</option>
-            </select>
-          </div>
-          <button type="button" id="ocr-capture-btn" class="btn-ocr-capture">
-            🔍 カメラ枠内の文字を読み取る
-          </button>
-          <div id="ocr-status-text" class="ocr-status-text">文字を解析しています...</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="inv-item-name">
-            <span>品名 / 商品コード</span>
-            <span class="form-hint">バーコード / OCR / 手入力</span>
-          </label>
-          <input type="text" id="inv-item-name" class="input-text" placeholder="スキャン・OCRで自動入力、または直接入力" autocomplete="off">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="inv-item-qty">
-            <span>数量</span>
-            <span class="form-hint">タップでテンキー表示</span>
-          </label>
-          <div class="qty-row">
-            <button type="button" class="qty-step-btn" data-delta="-1">-1</button>
-            <input type="text" inputmode="numeric" pattern="[0-9]*" id="inv-item-qty" class="input-qty" value="1" placeholder="0">
-            <button type="button" class="qty-step-btn" data-delta="1">+1</button>
-            <button type="button" class="qty-step-btn" data-delta="10">+10</button>
-          </div>
-        </div>
-
-        <label class="inv-option-row">
-          <input type="checkbox" id="inv-auto-add-scan">
-          <span>バーコード読取時に数量「1」で即座に棚卸リストへ自動登録する</span>
-        </label>
-
-        <button type="button" id="inv-add-btn" class="btn-inv-add">➕ 棚卸リストに追加する</button>
-      </div>
-
-      <div class="inv-summary-bar">
-        <span>登録明細: <strong id="inv-total-lines">0</strong> 件</span>
-        <span>合計数量: <strong id="inv-total-qty">0</strong> 個</span>
-      </div>
-
-      <div class="toolbar-row">
-        <button type="button" id="inv-mail-btn" class="btn-mail" disabled>✉️ CSVをメール転送</button>
-        <button type="button" id="inv-csv-btn" class="btn-csv" disabled>📥 CSV保存</button>
-        <button type="button" id="inv-clear-btn" class="btn-danger-outline">全消去</button>
-      </div>
-
-      <div id="inv-empty" class="empty-box">
-        棚卸データはまだありません。<br>バーコード読取・OCR文字読取・手入力で登録してください。
-      </div>
-      <ul id="inv-list" class="history-list"></ul>
-    </div>
-
-    <!-- ==================== ビュー3: リスト照合設定 ==================== -->
-    <div id="verify-view" style="display: none;">
-      <div class="master-card">
-        <h3>照合用正解リストの登録</h3>
-        <p class="master-desc">
-          検品対象のバーコード番号やQRテキストを貼り付けるか、CSVファイルを読み込んでください（改行またはカンマ区切り）。Code 32の「A〜」番号でも、変換前の6桁コードでも自動照合できます。
-        </p>
-        <textarea id="master-textarea" class="master-input" placeholder="例：&#10;A012345678&#10;ITEM-2026-001&#10;ITEM-2026-002"></textarea>
-        <div class="master-actions">
-          <button id="save-master-btn" class="btn-primary-sm">✅ リストを適用する</button>
-          <label class="btn-file-label">
-            📂 CSV読込
-            <input type="file" id="master-file-input" accept=".csv,.txt" style="display:none;">
-          </label>
-          <button id="clear-master-btn" class="btn-danger-outline">解除</button>
-        </div>
-      </div>
-
-      <div id="checklist-container" style="display: none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong style="font-size:0.9rem;">照合対象アイテム一覧</strong>
-          <button id="reset-check-btn" style="background:none; border:none; color:#2563eb; font-weight:700; font-size:0.82rem; cursor:pointer;">検品状態のみリセット</button>
-        </div>
-        <ul id="checklist-ul" class="history-list"></ul>
-      </div>
-    </div>
-
-  </div>
-
-  <script>
-    // ==========================================
-    // 1. サウンド＆ビジュアルフィードバック
-    // ==========================================
-    let audioCtx = null;
-
-    function initAudio() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContext();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
-    function triggerFeedback(judgeType) {
-      try {
-        initAudio();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-
-        if (judgeType === "NG") {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.setValueAtTime(190, now + 0.14);
-          gain.gain.setValueAtTime(0.35, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.32);
-          if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
-        } else if (judgeType === "DUP") {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(880, now);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.16);
-          if (navigator.vibrate) navigator.vibrate(120);
-        } else {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(1320, now);
-          osc.frequency.setValueAtTime(1760, now + 0.06);
-          gain.gain.setValueAtTime(0.28, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.15);
-          if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
-        }
-      } catch (e) {}
-
-      const flash = document.getElementById('flash-overlay');
-      flash.className = "";
-      void flash.offsetWidth;
-      flash.classList.add(judgeType === "NG" ? "ng" : (judgeType === "DUP" ? "dup" : "ok"));
-      setTimeout(() => { flash.className = ""; }, 240);
-    }
-
-    // ==========================================
-    // 2. Code 39 -> Code 32 変換ロジック
-    // ==========================================
-    function decodeCode32(code39Text) {
-      const charset = "0123456789BCDFGHJKLMNPQRSTUVWXYZ";
-      const cleanText = code39Text.trim().toUpperCase();
-      if (cleanText.length !== 6) return null;
-
-      let value = 0;
-      for (let i = 0; i < 6; i++) {
-        const idx = charset.indexOf(cleanText[i]);
-        if (idx === -1) return null;
-        value = value * 32 + idx;
-      }
-
-      const numStr = value.toString().padStart(9, '0');
-      if (numStr.length > 9) return null;
-
-      const digits = numStr.split('').map(Number);
-      let sum = 0;
-      for (let i = 0; i < 8; i++) {
-        let d = digits[i] * (i % 2 === 0 ? 1 : 2);
-        sum += Math.floor(d / 10) + (d % 10);
-      }
-      const expectedCheckDigit = sum % 10;
-      return digits[8] === expectedCheckDigit ? "A" + numStr : "A" + numStr + " (※CD不一致)";
-    }
-
-    // ==========================================
-    // 3. データ永続化（localStorage）と状態管理
-    // ==========================================
-    const STORAGE_HISTORY_KEY = "labelscan_history_v1";
-    const STORAGE_MASTER_KEY = "labelscan_master_v1";
-    const STORAGE_INV_KEY = "labelscan_inventory_v1";
-
-    let scanHistory = [];
-    let masterList = [];
-    let inventoryList = [];
-    let activeWorkspace = "scan-view";
-    let lastInputSource = "手入力";
-
-    function getTodayDateString() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-    }
-
-    function loadSavedData() {
-      try {
-        const savedHist = localStorage.getItem(STORAGE_HISTORY_KEY);
-        if (savedHist) scanHistory = JSON.parse(savedHist);
-
-        const savedMaster = localStorage.getItem(STORAGE_MASTER_KEY);
-        if (savedMaster) {
-          masterList = JSON.parse(savedMaster);
-          document.getElementById('master-textarea').value = masterList.map(m => m.code).join("\n");
-        }
-
-        const savedInv = localStorage.getItem(STORAGE_INV_KEY);
-        if (savedInv) inventoryList = JSON.parse(savedInv);
-      } catch (e) {}
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(scanHistory));
-        localStorage.setItem(STORAGE_MASTER_KEY, JSON.stringify(masterList));
-        localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(inventoryList));
-      } catch (e) {}
-    }
-
-    // ==========================================
-    // 4. リスト照合判定ロジック
-    // ==========================================
-    function evaluateMatch(rawText, code32Clean) {
-      if (masterList.length === 0) {
-        return { status: "NORMAL", label: "読取完了" };
-      }
-
-      const candidates = [rawText.trim().toUpperCase()];
-      if (code32Clean) {
-        candidates.push(code32Clean.trim().toUpperCase());
-      }
-
-      const matchedItem = masterList.find(item => candidates.includes(item.code.toUpperCase()));
-
-      if (!matchedItem) {
-        return { status: "NG", label: "⚠️ リスト外 (NG)" };
-      }
-      if (matchedItem.checked) {
-        return { status: "DUP", label: "🔁 検品済み (重複)" };
-      }
-
-      matchedItem.checked = true;
-      saveData();
-      return { status: "OK", label: "✅ 照合OK" };
-    }
-
-    // ==========================================
-    // 5. スキャナー制御・UI描画
-    // ==========================================
-    let html5QrCode = null;
-    let isScanning = false;
-    let currentMode = "ALL";
-    let torchOn = false;
-    let lastScannedText = "";
-    let lastScannedTime = 0;
-
-    const startBtn = document.getElementById('start-btn');
-    const stopBtn = document.getElementById('stop-btn');
-    const standbyOverlay = document.getElementById('standby-overlay');
-    const hudOverlay = document.getElementById('hud-overlay');
-    const cameraTools = document.getElementById('camera-tools');
-    const zoomSlider = document.getElementById('zoom-slider');
-    const zoomValueEl = document.getElementById('zoom-value');
-    const torchBtn = document.getElementById('torch-btn');
-    const statusPill = document.getElementById('status-pill');
-    const statusText = document.getElementById('status-text');
-
-    const latestCard = document.getElementById('latest-card');
-    const judgeBanner = document.getElementById('judge-banner');
-    const latestTextEl = document.getElementById('latest-text');
-    const latestFormatEl = document.getElementById('latest-format');
-    const code32Container = document.getElementById('code32-container');
-    const code32TextEl = document.getElementById('code32-text');
-    const latestCopyBtn = document.getElementById('latest-copy-btn');
-    const exportCsvBtn = document.getElementById('export-csv-btn');
-
-    const invTodayDisplay = document.getElementById('inv-today-display');
-    const invItemNameInput = document.getElementById('inv-item-name');
-    const invItemQtyInput = document.getElementById('inv-item-qty');
-    const invAutoAddCheck = document.getElementById('inv-auto-add-scan');
-    const invCsvBtn = document.getElementById('inv-csv-btn');
-    const invMailBtn = document.getElementById('inv-mail-btn');
-
-    invTodayDisplay.textContent = getTodayDateString();
-
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeWorkspace = btn.dataset.view;
-        document.getElementById('scan-view').style.display = activeWorkspace === 'scan-view' ? 'block' : 'none';
-        document.getElementById('inventory-view').style.display = activeWorkspace === 'inventory-view' ? 'block' : 'none';
-        document.getElementById('verify-view').style.display = activeWorkspace === 'verify-view' ? 'block' : 'none';
-        invTodayDisplay.textContent = getTodayDateString();
-      });
-    });
-
-    document.querySelectorAll('.mode-tab').forEach(tab => {
-      tab.addEventListener('click', async () => {
-        if (tab.dataset.mode === currentMode) return;
-        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        currentMode = tab.dataset.mode;
-        if (isScanning) {
-          await stopScanner();
-          await startScanner();
-        }
-      });
-    });
-
-    function getFormatsForMode() {
-      if (typeof Html5QrcodeSupportedFormats === "undefined") return undefined;
-      if (currentMode === "QR") return [Html5QrcodeSupportedFormats.QR_CODE];
-      if (currentMode === "BARCODE") return [Html5QrcodeSupportedFormats.CODE_39];
-      return [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_39];
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2200);
-    }
-
-    function copyToClipboard(text) {
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(`コピーしました: ${text}`);
-      }).catch(() => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast(`コピーしました: ${text}`);
-      });
-    }
-
-    function onScanSuccess(decodedText, decodedResult) {
-      const now = Date.now();
-      if (decodedText === lastScannedText && (now - lastScannedTime) < 2200) return;
-      lastScannedText = decodedText;
-      lastScannedTime = now;
-
-      const formatName = decodedResult?.result?.format?.formatName || "UNKNOWN";
-      let code32Result = null;
-      if (formatName === "CODE_39") {
-        code32Result = decodeCode32(decodedText);
-      }
-      const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
-      const resolvedValue = code32Clean || decodedText;
-
-      if (activeWorkspace === "inventory-view") {
-        triggerFeedback("OK");
-        invItemNameInput.value = resolvedValue;
-        lastInputSource = "バーコード";
-        invTodayDisplay.textContent = getTodayDateString();
-
-        if (invAutoAddCheck.checked) {
-          addInventoryRecord(resolvedValue, 1, "バーコード自動");
-          invItemNameInput.value = "";
-          invItemQtyInput.value = "1";
-          lastInputSource = "手入力";
-        } else {
-          invItemQtyInput.value = "1";
-          invItemQtyInput.focus();
-          invItemQtyInput.select();
-          showToast(`バーコード読取完了: ${resolvedValue}`);
-        }
-      } else {
-        const judge = evaluateMatch(decodedText, code32Clean);
-        triggerFeedback(judge.status);
-
-        latestCard.className = "result-card";
-        judgeBanner.className = "judge-banner";
-        if (judge.status === "OK") {
-          latestCard.classList.add("judge-ok");
-          judgeBanner.classList.add("ok");
-        } else if (judge.status === "NG") {
-          latestCard.classList.add("judge-ng");
-          judgeBanner.classList.add("ng");
-        } else if (judge.status === "DUP") {
-          latestCard.classList.add("judge-dup");
-          judgeBanner.classList.add("dup");
-        }
-        judgeBanner.textContent = judge.label;
-
-        latestTextEl.textContent = decodedText;
-        latestTextEl.classList.add('has-value');
-
-        if (code32Result) {
-          latestFormatEl.textContent = "CODE 39 → CODE 32";
-          latestFormatEl.className = "format-chip code32";
-          code32Container.classList.add('visible');
-          code32TextEl.textContent = code32Result;
-        } else if (formatName === "QR_CODE") {
-          latestFormatEl.textContent = "QR CODE";
-          latestFormatEl.className = "format-chip qr";
-          code32Container.classList.remove('visible');
-        } else {
-          latestFormatEl.textContent = formatName;
-          latestFormatEl.className = "format-chip";
-          code32Container.classList.remove('visible');
-        }
-
-        latestCopyBtn.style.display = "flex";
-        latestCopyBtn.onclick = () => copyToClipboard(resolvedValue);
-
-        const nowObj = new Date();
-        const timestamp = getTodayDateString() + " " + nowObj.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-        scanHistory.unshift({
-          timestamp: timestamp,
-          format: formatName,
-          raw: decodedText,
-          code32: code32Clean || "",
-          judgeStatus: judge.status,
-          judgeLabel: judge.label,
-          copyValue: resolvedValue
-        });
-
-        invItemNameInput.value = resolvedValue;
-        lastInputSource = "バーコード";
-      }
-
-      saveData();
-      renderAll();
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function renderAll() {
-      document.getElementById('nav-history-count').textContent = scanHistory.length;
-      exportCsvBtn.disabled = scanHistory.length === 0;
-
-      const historyListEl = document.getElementById('history-list');
-      const historyEmptyEl = document.getElementById('history-empty');
-      historyEmptyEl.style.display = scanHistory.length === 0 ? 'block' : 'none';
-      historyListEl.innerHTML = "";
-
-      scanHistory.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = 'history-card';
-
-        let tagHtml = "";
-        if (item.judgeStatus === "OK") tagHtml = `<span class="mini-tag ok">照合OK</span>`;
-        else if (item.judgeStatus === "NG") tagHtml = `<span class="mini-tag ng">リスト外NG</span>`;
-        else if (item.judgeStatus === "DUP") tagHtml = `<span class="mini-tag dup">重複</span>`;
-
-        const code32Html = item.code32 ? `<div class="history-code32">Code 32: ${escapeHtml(item.code32)}</div>` : '';
-
-        li.innerHTML = `
-          <div class="history-body">
-            <div class="history-meta">${tagHtml}<span>${escapeHtml(item.timestamp)} ・ ${escapeHtml(item.format)}</span></div>
-            <div class="history-code">${escapeHtml(item.raw)}</div>
-            ${code32Html}
-          </div>
-          <button class="btn-copy-mini">コピー</button>
-        `;
-        li.querySelector('.btn-copy-mini').addEventListener('click', () => copyToClipboard(item.copyValue));
-        historyListEl.appendChild(li);
-      });
-
-      document.getElementById('nav-inv-count').textContent = `${inventoryList.length}件`;
-      document.getElementById('inv-total-lines').textContent = inventoryList.length;
-      const totalQty = inventoryList.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-      document.getElementById('inv-total-qty').textContent = totalQty.toLocaleString();
-
-      invCsvBtn.disabled = inventoryList.length === 0;
-      invMailBtn.disabled = inventoryList.length === 0;
-
-      const invListEl = document.getElementById('inv-list');
-      const invEmptyEl = document.getElementById('inv-empty');
-      invEmptyEl.style.display = inventoryList.length === 0 ? 'block' : 'none';
-      invListEl.innerHTML = "";
-
-      inventoryList.forEach((item, idx) => {
-        const li = document.createElement('li');
-        li.className = 'history-card';
-        li.innerHTML = `
-          <div class="history-body">
-            <div class="history-meta">📅 ${escapeHtml(item.date)} ${escapeHtml(item.time)} ・ ${escapeHtml(item.inputMethod)}</div>
-            <div class="history-code">${escapeHtml(item.name)}</div>
-          </div>
-          <div class="inv-qty-pill">${Number(item.qty).toLocaleString()} 個</div>
-          <button class="btn-del-item" title="削除">削除</button>
-        `;
-        li.querySelector('.btn-del-item').addEventListener('click', () => {
-          inventoryList.splice(idx, 1);
-          saveData();
-          renderAll();
-          showToast("1件削除しました");
-        });
-        invListEl.appendChild(li);
-      });
-
-      const progressCard = document.getElementById('progress-card');
-      const navMasterCount = document.getElementById('nav-master-count');
-      const checklistContainer = document.getElementById('checklist-container');
-      const checklistUl = document.getElementById('checklist-ul');
-
-      if (masterList.length > 0) {
-        const checkedCount = masterList.filter(m => m.checked).length;
-        const total = masterList.length;
-        const pct = Math.round((checkedCount / total) * 100);
-
-        progressCard.classList.add('active');
-        document.getElementById('progress-text').textContent = `${checkedCount} / ${total} 件完了 (${pct}%)`;
-        document.getElementById('progress-bar-fill').style.width = `${pct}%`;
-        navMasterCount.textContent = `${checkedCount}/${total}`;
-
-        checklistContainer.style.display = 'block';
-        checklistUl.innerHTML = "";
-        masterList.forEach(item => {
-          const li = document.createElement('li');
-          li.className = `checklist-item ${item.checked ? 'checked' : ''}`;
-          li.innerHTML = `
-            <span>${escapeHtml(item.code)}</span>
-            <span>${item.checked ? '✅ 済' : '⬜ 未'}</span>
-          `;
-          checklistUl.appendChild(li);
-        });
-      } else {
-        progressCard.classList.remove('active');
-        navMasterCount.textContent = "未設定";
-        checklistContainer.style.display = 'none';
-      }
-    }
-
-    // ==========================================
-    // 6. OCR（カメラ映像からの文字認識）機能
-    // ==========================================
-    const ocrCaptureBtn = document.getElementById('ocr-capture-btn');
-    const ocrStatusText = document.getElementById('ocr-status-text');
-    const ocrLangSelect = document.getElementById('ocr-lang-select');
-    let isOcrRunning = false;
-
-    ocrCaptureBtn.addEventListener('click', async () => {
-      if (isOcrRunning) return;
-
-      if (!isScanning) {
-        alert("先に上部の「📷 スキャンを開始する」を押してカメラを起動し、読み取りたい文字を枠内に映してください。");
-        return;
-      }
-
-      if (typeof Tesseract === "undefined") {
-        alert("OCRエンジンの読み込みが完了していません。通信環境を確認するかページを再読み込みしてください。");
-        return;
-      }
-
-      const video = document.querySelector('#reader video');
-      if (!video || video.videoWidth === 0) {
-        alert("カメラ映像を取得できませんでした。もう一度お試しください。");
-        return;
-      }
-
-      isOcrRunning = true;
-      ocrCaptureBtn.disabled = true;
-      ocrStatusText.style.display = "block";
-      ocrStatusText.textContent = "文字を解析中...（初回は言語データ読込のため数秒かかります）";
-
-      try {
-        // ガイド枠（中央82% x 68%）の領域を切り出してコントラストを強調
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        const cropW = Math.floor(vw * 0.82);
-        const cropH = Math.floor(vh * 0.68);
-        const cropX = Math.floor((vw - cropW) / 2);
-        const cropY = Math.floor((vh - cropH) / 2);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = cropW;
-        canvas.height = cropH;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-
-        // グレースケール＋コントラスト強調で印字文字の認識率を向上
-        const imgData = ctx.getImageData(0, 0, cropW, cropH);
-        const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128));
-          data[i] = data[i + 1] = data[i + 2] = contrasted;
-        }
-        ctx.putImageData(imgData, 0, 0);
-
-        const lang = ocrLangSelect.value;
-        const result = await Tesseract.recognize(canvas, lang, {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              ocrStatusText.textContent = `文字認識中... ${Math.round(m.progress * 100)}%`;
-            }
-          }
-        });
-
-        // 改行をスペースにまとめ、前後の不要な記号・空白を整形
-        const rawText = (result.data.text || "")
-          .replace(/[\r\n]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        if (rawText) {
-          triggerFeedback("OK");
-          invItemNameInput.value = rawText;
-          lastInputSource = "OCR読取";
-          invTodayDisplay.textContent = getTodayDateString();
-          invItemQtyInput.value = "1";
-          invItemQtyInput.focus();
-          invItemQtyInput.select();
-          showToast(`OCR読取完了: ${rawText}`);
-        } else {
-          triggerFeedback("NG");
-          alert("文字を認識できませんでした。\nピントを合わせるか、ズーム・ライトを使って再試行してください。");
-        }
-      } catch (err) {
-        alert("OCR処理中にエラーが発生しました。\n" + err);
-      } finally {
-        isOcrRunning = false;
-        ocrCaptureBtn.disabled = false;
-        ocrStatusText.style.display = "none";
-      }
-    });
-
-    // ==========================================
-    // 7. 棚卸カウント操作・CSV出力・メール転送
-    // ==========================================
-    invItemNameInput.addEventListener('input', () => {
-      lastInputSource = "手入力";
-    });
-
-    document.querySelectorAll('.qty-step-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const delta = parseInt(btn.dataset.delta, 10);
-        const current = parseInt(invItemQtyInput.value.replace(/[^0-9]/g, ''), 10) || 0;
-        const next = Math.max(1, current + delta);
-        invItemQtyInput.value = String(next);
-      });
-    });
-
-    invItemQtyInput.addEventListener('input', () => {
-      const half = invItemQtyInput.value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
-      invItemQtyInput.value = half.replace(/[^0-9]/g, '');
-    });
-
-    function addInventoryRecord(name, qty, method) {
-      const now = new Date();
-      const dateStr = getTodayDateString();
-      const timeStr = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-      inventoryList.unshift({
-        id: Date.now(),
-        date: dateStr,
-        time: timeStr,
-        name: name,
-        qty: qty,
-        inputMethod: method
-      });
-      saveData();
-      renderAll();
-      showToast(`棚卸登録: ${name}（${qty}個）`);
-    }
-
-    document.getElementById('inv-add-btn').addEventListener('click', () => {
-      const name = invItemNameInput.value.trim();
-      const qty = parseInt(invItemQtyInput.value, 10);
-
-      if (!name) {
-        alert("品名または商品コードを入力（またはバーコード / OCR読取）してください。");
-        invItemNameInput.focus();
-        return;
-      }
-      if (!qty || qty <= 0) {
-        alert("数量は1以上の数字を入力してください。");
-        invItemQtyInput.focus();
-        return;
-      }
-
-      addInventoryRecord(name, qty, lastInputSource);
-      invItemNameInput.value = "";
-      invItemQtyInput.value = "1";
-      lastInputSource = "手入力";
-    });
-
-    document.getElementById('inv-clear-btn').addEventListener('click', () => {
-      if (inventoryList.length === 0) return;
-      if (confirm("棚卸データをすべて消去しますか？")) {
-        inventoryList = [];
-        saveData();
-        renderAll();
-        showToast("棚卸データを消去しました");
-      }
-    });
-
-    function buildInventoryCsvData() {
-      const headers = ["棚卸実施日", "登録時刻", "品名", "数量", "登録方法"];
-      const rows = inventoryList.map(item => [
-        item.date,
-        item.time,
-        item.name,
-        item.qty,
-        item.inputMethod
-      ]);
-      const csvText = [headers, ...rows]
-        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-        .join("\r\n");
-
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const filename = `tanaoroshi_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
-      const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
-      return { csvText, filename, blob };
-    }
-
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    invCsvBtn.addEventListener('click', () => {
-      if (inventoryList.length === 0) return;
-      const { blob, filename } = buildInventoryCsvData();
-      downloadBlob(blob, filename);
-      showToast("棚卸CSVを保存しました");
-    });
-
-    invMailBtn.addEventListener('click', async () => {
-      if (inventoryList.length === 0) return;
-      const { csvText, filename, blob } = buildInventoryCsvData();
-      const today = getTodayDateString();
-      const totalQty = inventoryList.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-      const subject = `【棚卸データ】${today} 実施分（${inventoryList.length}件 / 計${totalQty}個）`;
-      const bodyText = `棚卸実施日: ${today}\n登録明細数: ${inventoryList.length}件\n合計数量: ${totalQty}個\n\n添付のCSVファイルをご確認ください。`;
-
-      try {
-        const file = new File([blob], filename, { type: "text/csv" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: subject,
-            text: bodyText,
-            files: [file]
-          });
-          showToast("共有メニューを開きました");
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-
-      downloadBlob(blob, filename);
-      const mailBody = `${bodyText}\n\n--- CSVデータ明細 ---\n${csvText}`;
-      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
-    });
-
-    exportCsvBtn.addEventListener('click', () => {
-      if (scanHistory.length === 0) return;
-      const headers = ["読取日時", "規格", "読取データ(生値)", "Code32変換値", "照合判定"];
-      const rows = scanHistory.map(item => [
-        item.timestamp,
-        item.format,
-        item.raw,
-        item.code32,
-        item.judgeLabel.replace(/^[^\w\u3040-\u30ff\u4e00-\u9faf]+/, '')
-      ]);
-      const csvContent = [headers, ...rows]
-        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-        .join("\r\n");
-
-      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const filename = `label_scan_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
-      downloadBlob(blob, filename);
-      showToast("CSVファイルを出力しました");
-    });
-
-    // ==========================================
-    // 8. リスト照合マスタの登録・ファイル読込
-    // ==========================================
-    function parseAndSetMasterList(rawInput) {
-      const items = rawInput
-        .split(/[\r\n,\t]+/)
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
-
-      const uniqueCodes = [...new Set(items)];
-      masterList = uniqueCodes.map(code => ({ code: code, checked: false }));
-      saveData();
-      renderAll();
-
-      if (masterList.length > 0) {
-        showToast(`${masterList.length}件の照合リストを登録しました`);
-        document.querySelector('.nav-btn[data-view="scan-view"]').click();
-      } else {
-        showToast("照合リストを解除しました");
-      }
-    }
-
-    document.getElementById('save-master-btn').addEventListener('click', () => {
-      parseAndSetMasterList(document.getElementById('master-textarea').value);
-    });
-
-    document.getElementById('master-file-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = event.target.result;
-        document.getElementById('master-textarea').value = text;
-        parseAndSetMasterList(text);
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    });
-
-    document.getElementById('clear-master-btn').addEventListener('click', () => {
-      if (masterList.length === 0 && !document.getElementById('master-textarea').value) return;
-      if (confirm("照合リストを解除しますか？")) {
-        document.getElementById('master-textarea').value = "";
-        masterList = [];
-        saveData();
-        renderAll();
-        showToast("照合リストを解除しました");
-      }
-    });
-
-    document.getElementById('reset-check-btn').addEventListener('click', () => {
-      if (confirm("すべてのアイテムを「未検品」状態に戻しますか？")) {
-        masterList.forEach(m => m.checked = false);
-        saveData();
-        renderAll();
-        showToast("検品状態をリセットしました");
-      }
-    });
-
-    document.getElementById('clear-history-btn').addEventListener('click', () => {
-      if (scanHistory.length === 0) return;
-      if (confirm("スキャン履歴をすべて削除しますか？")) {
-        scanHistory = [];
-        lastScannedText = "";
-        saveData();
-        renderAll();
-        showToast("履歴を削除しました");
-      }
-    });
-
-    // ==========================================
-    // 9. カメラ起動・停止・ズーム制御
-    // ==========================================
-    async function startScanner() {
-      initAudio();
-      if (isScanning) return;
-
-      if (typeof Html5Qrcode === "undefined") {
-        alert("読み取りライブラリの読み込みが完了していません。ページを再読み込みしてください。");
-        return;
-      }
-
-      try {
-        html5QrCode = new Html5Qrcode("reader", {
-          formatsToSupport: getFormatsForMode(),
-          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-        });
-
-        const config = {
-          fps: 20,
-          qrbox: (w, h) => ({ width: Math.floor(w * 0.82), height: Math.floor(h * 0.70) })
-        };
-
-        await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess, () => {});
-
-        isScanning = true;
-        standbyOverlay.style.display = "none";
-        hudOverlay.classList.add("active");
-        startBtn.style.display = "none";
-        stopBtn.style.display = "flex";
-        statusPill.classList.add("scanning");
-        statusText.textContent = "スキャン中";
-
-        setupCameraCapabilities();
-      } catch (err) {
-        alert("カメラの起動に失敗しました。\n\n" + err);
-      }
-    }
-
-    function setupCameraCapabilities() {
-      try {
-        const capabilities = html5QrCode.getRunningTrackCapabilities();
-        let hasTools = false;
-
-        if (capabilities.zoom) {
-          const minZ = capabilities.zoom.min || 1;
-          const maxZ = Math.min(capabilities.zoom.max || 3, 4);
-          zoomSlider.min = minZ;
-          zoomSlider.max = maxZ;
-          zoomSlider.step = 0.1;
-          const initialZoom = Math.min(Math.max(1.2, minZ), maxZ);
-          zoomSlider.value = initialZoom;
-          zoomValueEl.textContent = initialZoom.toFixed(1) + "x";
-          html5QrCode.applyVideoConstraints({ advanced: [{ zoom: initialZoom }] });
-          hasTools = true;
-        }
-
-        if (capabilities.torch) {
-          torchBtn.style.display = "flex";
-          hasTools = true;
-        } else {
-          torchBtn.style.display = "none";
-        }
-
-        if (hasTools) cameraTools.classList.add("active");
-      } catch (e) {}
-    }
-
-    zoomSlider.addEventListener('input', () => {
-      const z = parseFloat(zoomSlider.value);
-      zoomValueEl.textContent = z.toFixed(1) + "x";
-      if (isScanning && html5QrCode) {
-        html5QrCode.applyVideoConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
-      }
-    });
-
-    torchBtn.addEventListener('click', () => {
-      if (!isScanning || !html5QrCode) return;
-      torchOn = !torchOn;
-      html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] })
-        .then(() => torchBtn.classList.toggle('on', torchOn))
-        .catch(() => { torchOn = false; });
-    });
-
-    async function stopScanner() {
-      if (!isScanning || !html5QrCode) return;
-      try {
-        await html5QrCode.stop();
-        html5QrCode.clear();
-      } catch (e) {}
-
-      isScanning = false;
-      torchOn = false;
-      torchBtn.classList.remove('on');
-      cameraTools.classList.remove("active");
-      hudOverlay.classList.remove("active");
-      standbyOverlay.style.display = "flex";
-      startBtn.style.display = "flex";
-      stopBtn.style.display = "none";
-      statusPill.classList.remove("scanning");
-      statusText.textContent = "待機中";
-    }
-
-    startBtn.addEventListener('click', startScanner);
-    stopBtn.addEventListener('click', stopScanner);
-
-    loadSavedData();
-    renderAll();
-  </script>
-</body>
-</html>
+      <button class="mode-tab" data-mode="BARCODE">バー
