@@ -125,8 +125,8 @@
       --border-input: #cbd5e1;
       --chip-bg: #f1f5f9;
       --chip-text: #475569;
-      --radius-lg: 18px;
-      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-md: 11px;
     }
 
     body.dark-mode {
@@ -159,23 +159,23 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      background-color: #090d16;
-      overflow-x: hidden;
+    /* 画面全体を100dvhに固定し、上部カメラ固定＋下部独立スクロールを実現 */
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #090d16;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      display: flex;
+      flex-direction: column;
       background-color: var(--bg-body);
       color: var(--text-main);
-      margin: 0;
-      padding: 0;
-      padding-bottom: env(safe-area-inset-bottom, 40px);
-      min-height: 100vh;
-      width: 100%;
-      max-width: 100vw;
-      overflow-x: hidden;
       transition: background-color 0.2s, color 0.2s;
     }
 
@@ -200,81 +200,80 @@
       opacity: 1;
     }
 
-    /* 上部ダークステージ */
+    /* ==================== 上部固定カメラエリア ==================== */
     .top-stage {
+      flex-shrink: 0;
       background: #090d16;
       color: #fff;
-      padding: max(env(safe-area-inset-top, 12px), 12px) 16px 20px;
-      border-bottom-left-radius: 24px;
-      border-bottom-right-radius: 24px;
+      padding: max(env(safe-area-inset-top, 10px), 10px) 14px 12px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
       border-bottom: 1px solid #1e293b;
-      width: 100%;
+      z-index: 20;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
 
     .app-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
+      margin-bottom: 8px;
+      gap: 6px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
     }
     .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: linear-gradient(135deg, #3b82f6, #06b6d4);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       flex-shrink: 0;
     }
     .brand-title {
-      font-size: 1.02rem;
+      font-size: 0.96rem;
       font-weight: 700;
       white-space: nowrap;
     }
     .header-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
     .theme-toggle-btn {
       background: #1e293b;
       border: 1px solid #334155;
       color: #f8fafc;
-      padding: 5px 9px;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.72rem;
+      gap: 4px;
+      font-size: 0.7rem;
       font-weight: 600;
-      padding: 5px 9px;
+      padding: 4px 8px;
       border-radius: 999px;
       background: #1e293b;
       color: #cbd5e1;
       white-space: nowrap;
     }
     .status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: #64748b;
     }
@@ -292,19 +291,19 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       background: #111827;
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 12px;
+      padding: 3px;
+      border-radius: 9px;
+      margin-bottom: 8px;
       border: 1px solid #1f2937;
     }
     .mode-tab {
       background: transparent;
       border: none;
       color: #94a3b8;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 7px 2px;
-      border-radius: 7px;
+      padding: 5px 2px;
+      border-radius: 6px;
       cursor: pointer;
     }
     .mode-tab.active {
@@ -312,12 +311,13 @@
       color: #fff;
     }
 
+    /* スリム化したカメラビューファインダー（下の確認エリアを広げるため185pxに最適化） */
     .viewfinder-wrapper {
       position: relative;
       width: 100%;
-      height: 240px;
+      height: 185px;
       background: #020617;
-      border-radius: var(--radius-lg);
+      border-radius: 14px;
       overflow: hidden;
       border: 1px solid #1e293b;
     }
@@ -336,6 +336,57 @@
       display: none !important;
     }
 
+    /* カメラ画面内に浮かび上がるリアルタイム読取結果HUDバッジ */
+    .cam-result-toast {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 10px;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .cam-result-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .cam-result-toast.ok { border-color: #10b981; }
+    .cam-result-toast.ng { border-color: #ef4444; }
+    .cam-result-toast.dup { border-color: #f59e0b; }
+    .cam-toast-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #10b981;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .cam-result-toast.ng .cam-toast-badge { background: #ef4444; }
+    .cam-result-toast.dup .cam-toast-badge { background: #f59e0b; color: #000; }
+    .cam-toast-text {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
     .standby-overlay {
       position: absolute;
       inset: 0;
@@ -347,18 +398,18 @@
       color: #94a3b8;
       z-index: 5;
       text-align: center;
-      padding: 20px;
+      padding: 12px;
     }
     .standby-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       background: rgba(59, 130, 246, 0.15);
       border: 1px solid rgba(59, 130, 246, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       color: #60a5fa;
     }
 
@@ -377,51 +428,46 @@
     .hud-reticle {
       position: relative;
       width: 82%;
-      height: 68%;
-      border-radius: 14px;
+      height: 70%;
+      border-radius: 12px;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.42);
-      transition: all 0.25s ease;
+      transition: all 0.22s ease;
     }
-    /* 棚卸（OCR）時は1行文字だけを狙う細長スリット枠に変形 */
     .hud-reticle.ocr-slit {
       width: 84%;
-      height: 24%;
+      height: 30%;
       border: 2px solid #f59e0b;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.65);
     }
     .ocr-slit-label {
       display: none;
       position: absolute;
-      top: -22px;
+      top: -20px;
       left: 50%;
       transform: translateX(-50%);
       background: #f59e0b;
       color: #000;
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 800;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 4px;
       white-space: nowrap;
     }
-    .hud-reticle.ocr-slit .ocr-slit-label {
-      display: block;
-    }
+    .hud-reticle.ocr-slit .ocr-slit-label { display: block; }
     .hud-reticle.ocr-slit .corner,
-    .hud-reticle.ocr-slit .laser-line {
-      display: none;
-    }
+    .hud-reticle.ocr-slit .laser-line { display: none; }
 
     .corner {
       position: absolute;
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-color: #38bdf8;
       border-style: solid;
     }
-    .corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 12px; }
-    .corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 12px; }
-    .corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 12px; }
-    .corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 12px; }
+    .corner.tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-top-left-radius: 10px; }
+    .corner.tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; border-top-right-radius: 10px; }
+    .corner.bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-bottom-left-radius: 10px; }
+    .corner.br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-bottom-right-radius: 10px; }
 
     .laser-line {
       position: absolute;
@@ -437,23 +483,55 @@
       100% { top: 10%; opacity: 0.4; }
     }
 
+    /* カメラ操作（開始/停止ボタン＋ズーム・ライトを1行に集約して省スペース化） */
+    .camera-control-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-main {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main.stop {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      display: none;
+      flex: 0 0 auto;
+      padding: 10px 14px;
+    }
+
     .camera-tools {
       display: none;
+      flex: 1;
       align-items: center;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 8px;
       background: #1e293b;
-      padding: 8px 12px;
-      border-radius: 12px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      min-width: 0;
     }
     .camera-tools.active {
       display: flex;
     }
     .zoom-label {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #cbd5e1;
-      min-width: 40px;
+      min-width: 34px;
     }
     input[type="range"]#zoom-slider {
       flex: 1;
@@ -464,9 +542,9 @@
       background: #334155;
       border: 1px solid #475569;
       color: #fff;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.78rem;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -477,73 +555,50 @@
       border-color: #f59e0b;
     }
 
-    .action-bar {
-      margin-top: 12px;
-    }
-    .btn-main {
+    /* ==================== 下部独立スクロールエリア ==================== */
+    .scrollable-workspace {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px calc(env(safe-area-inset-bottom, 24px) + 24px);
       width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 14px;
-      font-size: 1rem;
-      font-weight: 700;
-      color: #fff;
-      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .btn-main:active { transform: scale(0.98); }
-    .btn-main.stop {
-      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-      display: none;
-    }
-
-    /* 下部ワークスペース */
-    .content-area {
-      padding: 14px;
-      width: 100%;
-      max-width: 100%;
     }
 
     .workspace-nav {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       background: var(--bg-nav);
       padding: 4px;
-      border-radius: 12px;
+      border-radius: 11px;
       width: 100%;
     }
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 8px 2px;
-      border-radius: 9px;
-      font-size: 0.76rem;
+      padding: 7px 2px;
+      border-radius: 8px;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 4px;
       min-width: 0;
     }
     .nav-btn.active {
       background: var(--bg-nav-active);
       color: var(--primary);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
     }
     .nav-badge {
       background: rgba(148, 163, 184, 0.25);
       color: var(--text-main);
-      font-size: 0.66rem;
-      padding: 1px 7px;
+      font-size: 0.65rem;
+      padding: 1px 6px;
       border-radius: 999px;
     }
     .nav-btn.active .nav-badge {
@@ -551,13 +606,13 @@
       color: var(--primary);
     }
 
-    /* 最新結果カード */
+    /* 最新結果カード（スクロールなしで一望できるコンパクト設計） */
     .result-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 12px 14px;
       border: 2px solid var(--border-light);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       transition: all 0.2s;
       width: 100%;
     }
@@ -569,13 +624,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       gap: 8px;
     }
     .judge-banner {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 800;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 6px;
       background: var(--chip-bg);
       color: var(--chip-text);
@@ -585,9 +640,9 @@
     .judge-banner.dup { background: var(--warning); color: #000; }
 
     .format-chip {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 4px 9px;
+      padding: 3px 8px;
       border-radius: 6px;
       background: var(--chip-bg);
       color: var(--chip-text);
@@ -595,51 +650,55 @@
     .format-chip.code32 { background: var(--success-bg); color: var(--success-text); }
     .format-chip.qr { background: rgba(59, 130, 246, 0.15); color: var(--primary); }
 
+    .result-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+    }
     .scanned-data {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 800;
       color: var(--text-muted);
       word-break: break-all;
-      margin: 6px 0;
+      flex: 1;
     }
     .scanned-data.has-value { color: var(--text-main); }
 
-    .code32-panel {
+    .btn-copy-inline {
       display: none;
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      background: var(--success-bg);
-      border: 1px solid var(--success-border);
-    }
-    .code32-panel.visible { display: block; }
-    .code32-label { font-size: 0.74rem; font-weight: 700; color: var(--success-text); }
-    .code32-number {
-      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--success-text);
-    }
-
-    .btn-copy-primary {
-      display: none;
-      width: 100%;
-      margin-top: 12px;
-      padding: 11px;
-      border-radius: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
       border: none;
       background: #0f172a;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    body.dark-mode .btn-copy-primary {
+    body.dark-mode .btn-copy-inline {
       background: var(--primary);
+    }
+
+    .code32-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+    }
+    .code32-panel.visible { display: flex; justify-content: space-between; align-items: center; }
+    .code32-label { font-size: 0.72rem; font-weight: 700; color: var(--success-text); }
+    .code32-number {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--success-text);
     }
 
     /* 照合進捗バー */
@@ -647,21 +706,21 @@
       display: none;
       background: var(--bg-card);
       border-radius: var(--radius-md);
-      padding: 14px;
-      margin-bottom: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
       border: 1px solid var(--border-light);
     }
     .progress-card.active { display: block; }
     .progress-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .progress-bar-bg {
       width: 100%;
-      height: 10px;
+      height: 8px;
       background: var(--bg-nav);
       border-radius: 999px;
       overflow: hidden;
@@ -677,14 +736,14 @@
     .toolbar-row {
       display: flex;
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       width: 100%;
     }
     .btn-csv {
       flex: 1;
       min-width: 0;
-      padding: 11px 6px;
-      border-radius: 11px;
+      padding: 10px 6px;
+      border-radius: 10px;
       border: none;
       background: #059669;
       color: #fff;
@@ -700,8 +759,8 @@
     .btn-mail {
       flex: 1.2;
       min-width: 0;
-      padding: 11px 6px;
-      border-radius: 11px;
+      padding: 10px 6px;
+      border-radius: 10px;
       border: none;
       background: #2563eb;
       color: #fff;
@@ -720,8 +779,8 @@
       cursor: not-allowed;
     }
     .btn-danger-outline {
-      padding: 11px 10px;
-      border-radius: 11px;
+      padding: 10px 10px;
+      border-radius: 10px;
       border: 1px solid rgba(239, 68, 68, 0.45);
       background: var(--bg-card);
       color: var(--danger);
@@ -736,98 +795,85 @@
     .inv-form-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
-      padding: 14px;
+      padding: 12px 14px;
       border: 1px solid var(--border-light);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       width: 100%;
+    }
+    .inv-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 6px;
     }
     .inv-date-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: rgba(59, 130, 246, 0.14);
       color: var(--primary);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 800;
-      padding: 6px 10px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      max-width: 100%;
+      padding: 4px 8px;
+      border-radius: 7px;
     }
 
-    /* OCRキャプチャボックス */
     .ocr-box {
       background: var(--bg-sub);
       border: 1px solid var(--border-input);
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 14px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
       width: 100%;
     }
-    .ocr-box-header {
+    .ocr-action-row {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
       gap: 6px;
-      flex-wrap: wrap;
-    }
-    .ocr-box-title {
-      font-size: 0.76rem;
-      font-weight: 800;
-      color: var(--text-main);
+      align-items: center;
     }
     .ocr-lang-select {
       font-size: 0.74rem;
       font-weight: 700;
-      padding: 4px 6px;
-      border-radius: 7px;
+      padding: 9px 6px;
+      border-radius: 9px;
       border: 1px solid var(--border-input);
       background: var(--bg-card);
       color: var(--text-main);
-      max-width: 100%;
+      flex-shrink: 0;
     }
     .btn-ocr-capture {
-      width: 100%;
-      padding: 11px 8px;
-      border-radius: 10px;
+      flex: 1;
+      min-width: 0;
+      padding: 9px 8px;
+      border-radius: 9px;
       border: none;
       background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
       color: #fff;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      white-space: nowrap;
     }
     .btn-ocr-capture:disabled {
       background: #64748b;
       cursor: wait;
     }
-    .ocr-guide-tip {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 6px;
-      line-height: 1.35;
-    }
     .ocr-status-text {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--primary);
-      margin-top: 6px;
+      margin-top: 5px;
       text-align: center;
       display: none;
     }
 
-    /* OCR候補チップ表示エリア */
     .ocr-candidates {
       display: none;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-      padding-top: 8px;
+      gap: 5px;
+      margin-top: 7px;
+      padding-top: 7px;
       border-top: 1px dashed var(--border-input);
     }
     .ocr-candidates.visible {
@@ -835,7 +881,7 @@
     }
     .ocr-candidate-label {
       width: 100%;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 700;
       color: var(--text-muted);
     }
@@ -843,33 +889,29 @@
       background: var(--bg-card);
       border: 1px solid var(--primary);
       color: var(--primary);
-      padding: 5px 10px;
-      border-radius: 7px;
+      padding: 4px 9px;
+      border-radius: 6px;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
     }
-    .ocr-chip:active {
-      background: var(--primary);
-      color: #fff;
-    }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       width: 100%;
     }
     .form-label {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 800;
       color: var(--text-main);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .form-hint {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 600;
       color: var(--primary);
     }
@@ -882,11 +924,11 @@
     .input-text {
       width: 100%;
       min-width: 0;
-      padding: 11px 36px 11px 12px;
-      font-size: 1rem;
+      padding: 10px 34px 10px 10px;
+      font-size: 0.98rem;
       font-weight: 700;
       border: 1.5px solid var(--border-input);
-      border-radius: 11px;
+      border-radius: 10px;
       background: var(--bg-input);
       color: var(--text-main);
     }
@@ -896,14 +938,14 @@
     }
     .input-clear-x {
       position: absolute;
-      right: 8px;
+      right: 7px;
       background: rgba(148, 163, 184, 0.25);
       border: none;
       color: var(--text-muted);
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -911,10 +953,9 @@
       justify-content: center;
     }
 
-    /* スマホ可視画面完結の数量入力グリッド */
     .qty-row {
       display: grid;
-      grid-template-columns: 46px minmax(0, 1fr) 46px 52px;
+      grid-template-columns: 44px minmax(0, 1fr) 44px 50px;
       align-items: center;
       gap: 6px;
       width: 100%;
@@ -922,12 +963,12 @@
     .input-qty {
       width: 100%;
       min-width: 0;
-      padding: 11px 4px;
-      font-size: 1.25rem;
+      padding: 9px 4px;
+      font-size: 1.2rem;
       font-weight: 800;
       text-align: center;
       border: 1.5px solid var(--border-input);
-      border-radius: 11px;
+      border-radius: 10px;
       background: var(--bg-input);
       color: var(--text-main);
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -938,11 +979,11 @@
     }
     .qty-step-btn {
       width: 100%;
-      padding: 12px 0;
-      border-radius: 11px;
+      padding: 10px 0;
+      border-radius: 10px;
       border: 1px solid var(--border-input);
       background: var(--bg-step-btn);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 800;
       color: var(--text-main);
       cursor: pointer;
@@ -954,26 +995,21 @@
 
     .inv-option-row {
       display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 0.78rem;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 14px;
-      line-height: 1.35;
-    }
-    .inv-option-row input[type="checkbox"] {
-      margin-top: 2px;
-      flex-shrink: 0;
+      margin-bottom: 10px;
     }
     .btn-inv-add {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       border: none;
-      border-radius: 12px;
+      border-radius: 11px;
       background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
       color: #fff;
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       font-weight: 800;
       cursor: pointer;
     }
@@ -987,10 +1023,10 @@
       align-items: center;
       background: #1e293b;
       color: #fff;
-      padding: 11px 14px;
-      border-radius: 11px;
+      padding: 9px 12px;
+      border-radius: 10px;
       margin-bottom: 10px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
 
@@ -1006,9 +1042,9 @@
     }
     .empty-box {
       text-align: center;
-      padding: 24px 14px;
+      padding: 20px 14px;
       color: var(--text-muted);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       background: var(--bg-card);
       border-radius: var(--radius-md);
       border: 1px dashed var(--border-input);
@@ -1016,7 +1052,7 @@
     .history-card {
       background: var(--bg-card);
       border-radius: var(--radius-md);
-      padding: 11px 12px;
+      padding: 10px 12px;
       border: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
@@ -1030,15 +1066,15 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 5px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
     .mini-tag {
       padding: 2px 6px;
       border-radius: 4px;
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 800;
     }
     .mini-tag.ok { background: var(--success-bg); color: var(--success-text); }
@@ -1047,14 +1083,14 @@
 
     .history-code {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 700;
       word-break: break-all;
       color: var(--text-main);
     }
     .history-code32 {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 800;
       color: var(--success);
       margin-top: 2px;
@@ -1063,33 +1099,33 @@
       background: rgba(59, 130, 246, 0.14);
       color: var(--primary);
       border: 1px solid rgba(59, 130, 246, 0.3);
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
     .btn-copy-mini {
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 8px;
       border: 1px solid var(--border-input);
       background: var(--bg-sub);
       color: var(--text-main);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .btn-del-item {
-      padding: 7px 9px;
+      padding: 7px 8px;
       border-radius: 8px;
       border: 1px solid rgba(239, 68, 68, 0.45);
       background: var(--bg-card);
       color: var(--danger);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -1104,23 +1140,23 @@
       border: 1px solid var(--border-light);
       margin-bottom: 14px;
     }
-    .master-card h3 { margin: 0 0 6px; font-size: 0.96rem; }
+    .master-card h3 { margin: 0 0 6px; font-size: 0.94rem; }
     .master-desc {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
-      margin: 0 0 12px;
-      line-height: 1.45;
+      margin: 0 0 10px;
+      line-height: 1.4;
     }
     textarea.master-input {
       width: 100%;
-      height: 110px;
+      height: 100px;
       border-radius: 10px;
       border: 1px solid var(--border-input);
       background: var(--bg-input);
       color: var(--text-main);
       padding: 10px;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       resize: vertical;
       margin-bottom: 10px;
     }
@@ -1131,23 +1167,23 @@
     }
     .btn-primary-sm {
       flex: 1;
-      padding: 11px 8px;
+      padding: 10px 8px;
       border-radius: 10px;
       border: none;
       background: var(--primary);
       color: #fff;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
     .btn-file-label {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-input);
       background: var(--bg-sub);
       color: var(--text-main);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -1158,19 +1194,17 @@
     .checklist-item {
       background: var(--bg-card);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       gap: 8px;
     }
-    .checklist-item span:first-child {
-      word-break: break-all;
-    }
+    .checklist-item span:first-child { word-break: break-all; }
     .checklist-item.checked {
       background: var(--success-bg);
       border-color: var(--success-border);
@@ -1179,14 +1213,14 @@
 
     #toast {
       position: fixed;
-      bottom: 28px;
+      bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
       background: rgba(15, 23, 42, 0.96);
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
@@ -1208,7 +1242,7 @@
   <div id="flash-overlay"></div>
   <div id="toast">通知</div>
 
-  <!-- 上部カメラステージ -->
+  <!-- ==================== 上部固定カメラステージ ==================== -->
   <div class="top-stage">
     <header class="app-header">
       <div class="brand">
@@ -1235,40 +1269,46 @@
 
       <div id="standby-overlay" class="standby-overlay">
         <div class="standby-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
             <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
             <line x1="7" y1="12" x2="17" y2="12"></line>
           </svg>
         </div>
-        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 3px; font-size:0.9rem;">カメラ停止中</div>
-        <div style="font-size: 0.75rem;">下のボタンからスキャンを開始してください</div>
+        <div style="font-weight: 700; color: #e2e8f0; margin-bottom: 2px; font-size:0.86rem;">カメラ停止中</div>
+        <div style="font-size: 0.72rem;">下のボタンからスキャンを開始してください</div>
       </div>
 
       <div id="hud-overlay" class="hud-overlay">
         <div id="hud-reticle" class="hud-reticle">
-          <span class="ocr-slit-label">▲ この黄色枠に1行だけ合わせてOCR読取</span>
+          <span class="ocr-slit-label">▲ 黄色枠に1行だけ合わせてOCR読取</span>
           <div class="corner tl"></div><div class="corner tr"></div>
           <div class="corner bl"></div><div class="corner br"></div>
           <div class="laser-line"></div>
         </div>
       </div>
+
+      <!-- カメラ内リアルタイム結果通知バッジ（視線移動ゼロで確認可能） -->
+      <div id="cam-result-toast" class="cam-result-toast">
+        <span id="cam-toast-badge" class="cam-toast-badge">読取完了</span>
+        <span id="cam-toast-text" class="cam-toast-text">---</span>
+      </div>
     </div>
 
-    <div id="camera-tools" class="camera-tools">
-      <span class="zoom-label" id="zoom-value">1.0x</span>
-      <input type="range" id="zoom-slider" min="1" max="3" step="0.1" value="1">
-      <button type="button" id="torch-btn" class="torch-btn" style="display:none;">🔦 ライト</button>
-    </div>
-
-    <div class="action-bar">
+    <!-- スキャン開始/停止ボタン＋ズーム・ライトを1行に集約 -->
+    <div class="camera-control-bar">
       <button id="start-btn" class="btn-main">📷 スキャンを開始する</button>
-      <button id="stop-btn" class="btn-main stop">⏹ スキャンを停止</button>
+      <button id="stop-btn" class="btn-main stop">⏹ 停止</button>
+      <div id="camera-tools" class="camera-tools">
+        <span class="zoom-label" id="zoom-value">1.0x</span>
+        <input type="range" id="zoom-slider" min="1" max="3" step="0.1" value="1">
+        <button type="button" id="torch-btn" class="torch-btn" style="display:none;">🔦</button>
+      </div>
     </div>
   </div>
 
-  <!-- 下部コンテンツ -->
-  <div class="content-area">
+  <!-- ==================== 下部独立スクロールエリア ==================== -->
+  <div class="scrollable-workspace" id="scrollable-workspace">
 
     <!-- 3ワークスペース切替タブ -->
     <div class="workspace-nav">
@@ -1277,7 +1317,7 @@
         <span id="nav-history-count" class="nav-badge">0</span>
       </button>
       <button class="nav-btn" data-view="inventory-view">
-        <span>📦 棚卸カウント</span>
+        <span>📦 棚卸</span>
         <span id="nav-inv-count" class="nav-badge">0件</span>
       </button>
       <button class="nav-btn" data-view="verify-view">
@@ -1298,19 +1338,21 @@
         </div>
       </div>
 
+      <!-- 最新結果カード（スクロールなしで常に見える位置） -->
       <div class="result-card" id="latest-card">
         <div class="card-top">
           <span id="judge-banner" class="judge-banner">スキャン待機中</span>
           <span id="latest-format" class="format-chip">READY</span>
         </div>
-        <div id="latest-text" class="scanned-data">---</div>
-
-        <div id="code32-container" class="code32-panel">
-          <div class="code32-label">Code 32 (Pharmacode) 変換コード</div>
-          <div id="code32-text" class="code32-number">---</div>
+        <div class="result-main-row">
+          <div id="latest-text" class="scanned-data">---</div>
+          <button id="latest-copy-btn" class="btn-copy-inline">📋 コピー</button>
         </div>
 
-        <button id="latest-copy-btn" class="btn-copy-primary">📋 読み取り結果をコピー</button>
+        <div id="code32-container" class="code32-panel">
+          <span class="code32-label">Code 32 変換値</span>
+          <span id="code32-text" class="code32-number">---</span>
+        </div>
       </div>
 
       <div class="toolbar-row">
@@ -1327,24 +1369,23 @@
     <!-- ==================== ビュー2: 棚卸カウント機能（高精度1行OCR対応） ==================== -->
     <div id="inventory-view" style="display: none;">
       <div class="inv-form-card">
-        <div class="inv-date-badge">
-          📅 棚卸実施日: <span id="inv-today-display">----/--/--</span>（自動記録）
+        <div class="inv-top-row">
+          <div class="inv-date-badge">
+            📅 実施日: <span id="inv-today-display">----/--/--</span>
+          </div>
+          <span style="font-size:0.7rem; font-weight:700; color:var(--text-muted);">バーコード / OCR / 手入力</span>
         </div>
 
         <!-- 高精度1行スリットOCRボックス -->
         <div class="ocr-box">
-          <div class="ocr-box-header">
-            <span class="ocr-box-title">🔤 1行ピンポイント文字読取 (OCR)</span>
+          <div class="ocr-action-row">
             <select id="ocr-lang-select" class="ocr-lang-select">
-              <option value="eng">英数字・型番専用（誤読防止）</option>
-              <option value="jpn+eng">日本語＋英数字（品名向け）</option>
+              <option value="eng">英数字のみ</option>
+              <option value="jpn+eng">日本語＋英数字</option>
             </select>
-          </div>
-          <button type="button" id="ocr-capture-btn" class="btn-ocr-capture">
-            🔍 黄色い細枠内の1行を読み取る
-          </button>
-          <div class="ocr-guide-tip">
-            ※バーコードの縦線が入らないよう、上の<strong>黄色い細枠</strong>に型番1行だけを収めて押してください。
+            <button type="button" id="ocr-capture-btn" class="btn-ocr-capture">
+              🔍 黄色枠内の1行をOCR読取
+            </button>
           </div>
           <div id="ocr-status-text" class="ocr-status-text">文字を解析しています...</div>
           <div id="ocr-candidates" class="ocr-candidates"></div>
@@ -1353,7 +1394,7 @@
         <div class="form-group">
           <label class="form-label" for="inv-item-name">
             <span>品名 / 商品コード</span>
-            <span class="form-hint">バーコード / OCR / 手入力</span>
+            <span class="form-hint">読取後にここで確認・修正可能</span>
           </label>
           <div class="input-with-clear">
             <input type="text" id="inv-item-name" class="input-text" placeholder="スキャン・OCR・手入力" autocomplete="off">
@@ -1376,7 +1417,7 @@
 
         <label class="inv-option-row">
           <input type="checkbox" id="inv-auto-add-scan">
-          <span>バーコード読取時に数量「1」で即座に棚卸リストへ自動登録する</span>
+          <span>バーコード読取時は数量「1」で即座にリストへ自動登録する</span>
         </label>
 
         <button type="button" id="inv-add-btn" class="btn-inv-add">➕ 棚卸リストに追加する</button>
@@ -1394,7 +1435,7 @@
       </div>
 
       <div id="inv-empty" class="empty-box">
-        棚卸データはまだありません。<br>バーコード読取・OCR文字読取・手入力で登録してください。
+        棚卸データはまだありません。<br>上のフォームから登録してください。
       </div>
       <ul id="inv-list" class="history-list"></ul>
     </div>
@@ -1404,7 +1445,7 @@
       <div class="master-card">
         <h3>照合用正解リストの登録</h3>
         <p class="master-desc">
-          検品対象のバーコード番号やQRテキストを貼り付けるか、CSVファイルを読み込んでください（改行またはカンマ区切り）。Code 32の「A〜」番号でも、変換前の6桁コードでも自動照合できます。
+          検品対象のバーコード番号やQRテキストを貼り付けるか、CSVファイルを読み込んでください（改行またはカンマ区切り）。
         </p>
         <textarea id="master-textarea" class="master-input" placeholder="例：&#10;A012345678&#10;ITEM-2026-001&#10;ITEM-2026-002"></textarea>
         <div class="master-actions">
@@ -1418,9 +1459,9 @@
       </div>
 
       <div id="checklist-container" style="display: none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong style="font-size:0.9rem;">照合対象アイテム一覧</strong>
-          <button id="reset-check-btn" style="background:none; border:none; color:var(--primary); font-weight:700; font-size:0.82rem; cursor:pointer;">検品状態のみリセット</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:0.88rem;">照合対象アイテム一覧</strong>
+          <button id="reset-check-btn" style="background:none; border:none; color:var(--primary); font-weight:700; font-size:0.8rem; cursor:pointer;">検品状態リセット</button>
         </div>
         <ul id="checklist-ul" class="history-list"></ul>
       </div>
@@ -1461,9 +1502,10 @@
     });
 
     // ==========================================
-    // 1. サウンド＆ビジュアルフィードバック
+    // 1. サウンド＆ビジュアルフィードバック（カメラ内HUD通知付き）
     // ==========================================
     let audioCtx = null;
+    let camToastTimer = null;
 
     function initAudio() {
       if (!audioCtx) {
@@ -1471,6 +1513,25 @@
         audioCtx = new AudioContext();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function showCamOverlayResult(judgeType, badgeLabel, text) {
+      const box = document.getElementById('cam-result-toast');
+      const badge = document.getElementById('cam-toast-badge');
+      const txt = document.getElementById('cam-toast-text');
+
+      box.className = "cam-result-toast visible";
+      if (judgeType === "NG") box.classList.add("ng");
+      else if (judgeType === "DUP") box.classList.add("dup");
+      else box.classList.add("ok");
+
+      badge.textContent = badgeLabel;
+      txt.textContent = text;
+
+      if (camToastTimer) clearTimeout(camToastTimer);
+      camToastTimer = setTimeout(() => {
+        box.classList.remove("visible");
+      }, 2800);
     }
 
     function triggerFeedback(judgeType) {
@@ -1630,6 +1691,7 @@
     let lastScannedText = "";
     let lastScannedTime = 0;
 
+    const scrollableWorkspace = document.getElementById('scrollable-workspace');
     const startBtn = document.getElementById('start-btn');
     const stopBtn = document.getElementById('stop-btn');
     const standbyOverlay = document.getElementById('standby-overlay');
@@ -1669,8 +1731,8 @@
         document.getElementById('inventory-view').style.display = activeWorkspace === 'inventory-view' ? 'block' : 'none';
         document.getElementById('verify-view').style.display = activeWorkspace === 'verify-view' ? 'block' : 'none';
         invTodayDisplay.textContent = getTodayDateString();
+        scrollableWorkspace.scrollTop = 0;
 
-        // 棚卸タブ時はカメラガイドをOCR1行スリット枠に切り替える
         hudReticle.classList.toggle('ocr-slit', activeWorkspace === 'inventory-view');
       });
     });
@@ -1731,8 +1793,12 @@
       const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
       const resolvedValue = code32Clean || decodedText;
 
+      // 下部スクロールエリアを自動的に先頭（最新確認カード位置）へ戻す
+      scrollableWorkspace.scrollTo({ top: 0, behavior: 'smooth' });
+
       if (activeWorkspace === "inventory-view") {
         triggerFeedback("OK");
+        showCamOverlayResult("OK", "品名セット", resolvedValue);
         invItemNameInput.value = resolvedValue;
         lastInputSource = "バーコード";
         invTodayDisplay.textContent = getTodayDateString();
@@ -1745,13 +1811,12 @@
           lastInputSource = "手入力";
         } else {
           invItemQtyInput.value = "1";
-          invItemQtyInput.focus();
-          invItemQtyInput.select();
           showToast(`バーコード読取完了: ${resolvedValue}`);
         }
       } else {
         const judge = evaluateMatch(decodedText, code32Clean);
         triggerFeedback(judge.status);
+        showCamOverlayResult(judge.status, judge.label, resolvedValue);
 
         latestCard.className = "result-card";
         judgeBanner.className = "judge-banner";
@@ -1785,7 +1850,7 @@
           code32Container.classList.remove('visible');
         }
 
-        latestCopyBtn.style.display = "flex";
+        latestCopyBtn.style.display = "inline-block";
         latestCopyBtn.onclick = () => copyToClipboard(resolvedValue);
 
         const nowObj = new Date();
@@ -1912,7 +1977,7 @@
     }
 
     // ==========================================
-    // 6. 高精度1行スリットOCR機能（誤認識フィルタ＆候補チップ付き）
+    // 6. 高精度1行スリットOCR機能
     // ==========================================
     const ocrCaptureBtn = document.getElementById('ocr-capture-btn');
     const ocrStatusText = document.getElementById('ocr-status-text');
@@ -1920,20 +1985,16 @@
     const ocrCandidatesEl = document.getElementById('ocr-candidates');
     let isOcrRunning = false;
 
-    // 認識された文字列からゴミ記号や極端に短いノイズを除去して整形
     function cleanOcrOutput(rawText, lang) {
       if (lang === "eng") {
-        // 英数字・ハイフン・スラッシュ・アンダーバー・ドット・スペース以外を除去
         let cleaned = rawText
           .replace(/[\r\n]+/g, " ")
           .replace(/[^A-Za-z0-9\-_\/.\s]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
 
-        // 両端の孤立した記号（- や . や /）を除去
         cleaned = cleaned.replace(/^[\-_\/.]+|[\-_\/.]+$/g, "").trim();
 
-        // スペース区切りのトークン（2文字以上の英数字を含む塊）を抽出
         const tokens = cleaned
           .split(" ")
           .map(t => t.replace(/^[\-_\/.]+|[\-_\/.]+$/g, ""))
@@ -1944,7 +2005,6 @@
           tokens: [...new Set(tokens)]
         };
       } else {
-        // 日本語＋英数字モード
         const cleaned = rawText
           .replace(/[\r\n]+/g, " ")
           .replace(/[|｜\[\]{}「」『』<>＜＞\\^~`]/g, "")
@@ -1984,11 +2044,10 @@
       ocrStatusText.textContent = "黄色い細枠内を解析中...";
 
       try {
-        // 画面表示上の object-fit: cover のアスペクト比を考慮して、黄色い細枠（幅84% × 高さ24%）に一致する領域を正確に切り出す
         const vw = video.videoWidth;
         const vh = video.videoHeight;
         const rectW = video.clientWidth || 340;
-        const rectH = video.clientHeight || 240;
+        const rectH = video.clientHeight || 185;
 
         const videoRatio = vw / vh;
         const boxRatio = rectW / rectH;
@@ -2003,11 +2062,10 @@
         }
 
         const cropW = Math.floor(visibleW * 0.84);
-        const cropH = Math.floor(visibleH * 0.24);
+        const cropH = Math.floor(visibleH * 0.30);
         const cropX = Math.floor(offsetX + (visibleW - cropW) / 2);
         const cropY = Math.floor(offsetY + (visibleH - cropH) / 2);
 
-        // 小さい印字も正確に読めるよう2倍に拡大して描画
         const scale = 2;
         const canvas = document.createElement('canvas');
         canvas.width = cropW * scale;
@@ -2016,7 +2074,6 @@
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
-        // 大津の二値化（適応的な白黒化）で背景の影・ノイズを飛ばし文字だけをくっきり残す
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imgData.data;
         const histogram = new Array(256).fill(0);
@@ -2028,7 +2085,6 @@
           histogram[g]++;
         }
 
-        // 大津の閾値計算
         const totalPixels = grays.length;
         let sum = 0;
         for (let t = 0; t < 256; t++) sum += t * histogram[t];
@@ -2048,7 +2104,6 @@
           }
         }
 
-        // 白地黒文字に正規化（もし黒地白文字ラベルだった場合は自動反転）
         let darkCount = 0;
         for (let p = 0; p < totalPixels; p++) {
           if (grays[p] < threshold) darkCount++;
@@ -2072,7 +2127,6 @@
           }
         });
 
-        // 単一行モード(PSM 7)＆英数字ホワイトリストを設定して文字化けを徹底防止
         const params = {
           tessedit_pageseg_mode: '7'
         };
@@ -2088,17 +2142,16 @@
 
         if (cleaned.full) {
           triggerFeedback("OK");
-          // 複数の単語が取れた場合は最も長い英数字列を優先セットし、全候補チップも下に表示
           const bestMatch = cleaned.tokens.length > 0
             ? cleaned.tokens.reduce((a, b) => (b.length > a.length ? b : a), cleaned.tokens[0])
             : cleaned.full;
 
+          showCamOverlayResult("OK", "OCR読取", bestMatch);
           invItemNameInput.value = bestMatch;
           lastInputSource = "OCR読取";
           invTodayDisplay.textContent = getTodayDateString();
           invItemQtyInput.value = "1";
 
-          // 複数候補がある場合はワンタップ選択チップを表示
           if (cleaned.tokens.length > 1 || cleaned.full !== bestMatch) {
             ocrCandidatesEl.innerHTML = `<span class="ocr-candidate-label">▼ 他の認識候補（タップで切替）：</span>`;
             const allChoices = [...new Set([cleaned.full, ...cleaned.tokens])];
@@ -2119,7 +2172,7 @@
           showToast(`OCR読取完了: ${bestMatch}`);
         } else {
           triggerFeedback("NG");
-          alert("文字を認識できませんでした。\n黄色い細枠の中に型番1行だけを収めて再試行してください。");
+          showCamOverlayResult("NG", "読取失敗", "黄色枠に1行だけ合わせて再試行");
         }
       } catch (err) {
         alert("OCR処理中にエラーが発生しました。\n" + err);
