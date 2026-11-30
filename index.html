@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <!-- 画面最上部の白ボヤケを防ぐためステータスバーを黒不透明に設定 -->
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#090d16">
   <meta name="apple-mobile-web-app-title" content="LabelScan Pro">
@@ -100,7 +99,6 @@
 
   <style>
     :root {
-      /* ライトモード（デフォルト）変数 */
       --bg-body: #f1f5f9;
       --bg-card: #ffffff;
       --bg-sub: #f8fafc;
@@ -131,7 +129,6 @@
       --radius-md: 12px;
     }
 
-    /* ダークモード変数 */
     body.dark-mode {
       --bg-body: #0b1120;
       --bg-card: #1e293b;
@@ -203,7 +200,7 @@
       opacity: 1;
     }
 
-    /* 上部ダークステージ（白ボヤケを防ぐくっきりした単色〜濃紺構成） */
+    /* 上部ダークステージ */
     .top-stage {
       background: #090d16;
       color: #fff;
@@ -383,7 +380,37 @@
       height: 68%;
       border-radius: 14px;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.42);
+      transition: all 0.25s ease;
     }
+    /* 棚卸（OCR）時は1行文字だけを狙う細長スリット枠に変形 */
+    .hud-reticle.ocr-slit {
+      width: 84%;
+      height: 24%;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.65);
+    }
+    .ocr-slit-label {
+      display: none;
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #f59e0b;
+      color: #000;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .hud-reticle.ocr-slit .ocr-slit-label {
+      display: block;
+    }
+    .hud-reticle.ocr-slit .corner,
+    .hud-reticle.ocr-slit .laser-line {
+      display: none;
+    }
+
     .corner {
       position: absolute;
       width: 24px;
@@ -646,7 +673,7 @@
       transition: width 0.3s ease;
     }
 
-    /* ツールバー（画面幅内に収まる柔軟レイアウト） */
+    /* ツールバー */
     .toolbar-row {
       display: flex;
       gap: 6px;
@@ -765,7 +792,7 @@
       padding: 11px 8px;
       border-radius: 10px;
       border: none;
-      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
       color: #fff;
       font-size: 0.88rem;
       font-weight: 800;
@@ -779,6 +806,12 @@
       background: #64748b;
       cursor: wait;
     }
+    .ocr-guide-tip {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
     .ocr-status-text {
       font-size: 0.74rem;
       font-weight: 700;
@@ -786,6 +819,40 @@
       margin-top: 6px;
       text-align: center;
       display: none;
+    }
+
+    /* OCR候補チップ表示エリア */
+    .ocr-candidates {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-input);
+    }
+    .ocr-candidates.visible {
+      display: flex;
+    }
+    .ocr-candidate-label {
+      width: 100%;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .ocr-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ocr-chip:active {
+      background: var(--primary);
+      color: #fff;
     }
 
     .form-group {
@@ -806,10 +873,16 @@
       font-weight: 600;
       color: var(--primary);
     }
+    .input-with-clear {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
     .input-text {
       width: 100%;
       min-width: 0;
-      padding: 11px 12px;
+      padding: 11px 36px 11px 12px;
       font-size: 1rem;
       font-weight: 700;
       border: 1.5px solid var(--border-input);
@@ -821,8 +894,24 @@
       outline: none;
       border-color: var(--primary);
     }
+    .input-clear-x {
+      position: absolute;
+      right: 8px;
+      background: rgba(148, 163, 184, 0.25);
+      border: none;
+      color: var(--text-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-    /* スマホ可視画面完結の数量入力グリッド（横はみ出し完全防止） */
+    /* スマホ可視画面完結の数量入力グリッド */
     .qty-row {
       display: grid;
       grid-template-columns: 46px minmax(0, 1fr) 46px 52px;
@@ -1157,7 +1246,8 @@
       </div>
 
       <div id="hud-overlay" class="hud-overlay">
-        <div class="hud-reticle">
+        <div id="hud-reticle" class="hud-reticle">
+          <span class="ocr-slit-label">▲ この黄色枠に1行だけ合わせてOCR読取</span>
           <div class="corner tl"></div><div class="corner tr"></div>
           <div class="corner bl"></div><div class="corner br"></div>
           <div class="laser-line"></div>
@@ -1234,26 +1324,30 @@
       <ul id="history-list" class="history-list"></ul>
     </div>
 
-    <!-- ==================== ビュー2: 棚卸カウント機能（OCR対応） ==================== -->
+    <!-- ==================== ビュー2: 棚卸カウント機能（高精度1行OCR対応） ==================== -->
     <div id="inventory-view" style="display: none;">
       <div class="inv-form-card">
         <div class="inv-date-badge">
           📅 棚卸実施日: <span id="inv-today-display">----/--/--</span>（自動記録）
         </div>
 
-        <!-- OCR文字認識ボックス -->
+        <!-- 高精度1行スリットOCRボックス -->
         <div class="ocr-box">
           <div class="ocr-box-header">
-            <span class="ocr-box-title">🔤 ラベル文字読み取り (OCR)</span>
+            <span class="ocr-box-title">🔤 1行ピンポイント文字読取 (OCR)</span>
             <select id="ocr-lang-select" class="ocr-lang-select">
-              <option value="eng">英数字・型番（高速）</option>
-              <option value="jpn+eng">日本語＋英数字</option>
+              <option value="eng">英数字・型番専用（誤読防止）</option>
+              <option value="jpn+eng">日本語＋英数字（品名向け）</option>
             </select>
           </div>
           <button type="button" id="ocr-capture-btn" class="btn-ocr-capture">
-            🔍 カメラ枠内の文字を読み取る
+            🔍 黄色い細枠内の1行を読み取る
           </button>
+          <div class="ocr-guide-tip">
+            ※バーコードの縦線が入らないよう、上の<strong>黄色い細枠</strong>に型番1行だけを収めて押してください。
+          </div>
           <div id="ocr-status-text" class="ocr-status-text">文字を解析しています...</div>
+          <div id="ocr-candidates" class="ocr-candidates"></div>
         </div>
 
         <div class="form-group">
@@ -1261,7 +1355,10 @@
             <span>品名 / 商品コード</span>
             <span class="form-hint">バーコード / OCR / 手入力</span>
           </label>
-          <input type="text" id="inv-item-name" class="input-text" placeholder="スキャン・OCR・手入力" autocomplete="off">
+          <div class="input-with-clear">
+            <input type="text" id="inv-item-name" class="input-text" placeholder="スキャン・OCR・手入力" autocomplete="off">
+            <button type="button" id="inv-clear-name-btn" class="input-clear-x" title="入力クリア">✕</button>
+          </div>
         </div>
 
         <div class="form-group">
@@ -1537,6 +1634,7 @@
     const stopBtn = document.getElementById('stop-btn');
     const standbyOverlay = document.getElementById('standby-overlay');
     const hudOverlay = document.getElementById('hud-overlay');
+    const hudReticle = document.getElementById('hud-reticle');
     const cameraTools = document.getElementById('camera-tools');
     const zoomSlider = document.getElementById('zoom-slider');
     const zoomValueEl = document.getElementById('zoom-value');
@@ -1571,6 +1669,9 @@
         document.getElementById('inventory-view').style.display = activeWorkspace === 'inventory-view' ? 'block' : 'none';
         document.getElementById('verify-view').style.display = activeWorkspace === 'verify-view' ? 'block' : 'none';
         invTodayDisplay.textContent = getTodayDateString();
+
+        // 棚卸タブ時はカメラガイドをOCR1行スリット枠に切り替える
+        hudReticle.classList.toggle('ocr-slit', activeWorkspace === 'inventory-view');
       });
     });
 
@@ -1635,6 +1736,7 @@
         invItemNameInput.value = resolvedValue;
         lastInputSource = "バーコード";
         invTodayDisplay.textContent = getTodayDateString();
+        document.getElementById('ocr-candidates').classList.remove('visible');
 
         if (invAutoAddCheck.checked) {
           addInventoryRecord(resolvedValue, 1, "バーコード自動");
@@ -1810,18 +1912,57 @@
     }
 
     // ==========================================
-    // 6. OCR（カメラ映像からの文字認識）機能
+    // 6. 高精度1行スリットOCR機能（誤認識フィルタ＆候補チップ付き）
     // ==========================================
     const ocrCaptureBtn = document.getElementById('ocr-capture-btn');
     const ocrStatusText = document.getElementById('ocr-status-text');
     const ocrLangSelect = document.getElementById('ocr-lang-select');
+    const ocrCandidatesEl = document.getElementById('ocr-candidates');
     let isOcrRunning = false;
+
+    // 認識された文字列からゴミ記号や極端に短いノイズを除去して整形
+    function cleanOcrOutput(rawText, lang) {
+      if (lang === "eng") {
+        // 英数字・ハイフン・スラッシュ・アンダーバー・ドット・スペース以外を除去
+        let cleaned = rawText
+          .replace(/[\r\n]+/g, " ")
+          .replace(/[^A-Za-z0-9\-_\/.\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        // 両端の孤立した記号（- や . や /）を除去
+        cleaned = cleaned.replace(/^[\-_\/.]+|[\-_\/.]+$/g, "").trim();
+
+        // スペース区切りのトークン（2文字以上の英数字を含む塊）を抽出
+        const tokens = cleaned
+          .split(" ")
+          .map(t => t.replace(/^[\-_\/.]+|[\-_\/.]+$/g, ""))
+          .filter(t => t.length >= 2 && /[A-Za-z0-9]/.test(t));
+
+        return {
+          full: tokens.length > 0 ? tokens.join(" ") : cleaned,
+          tokens: [...new Set(tokens)]
+        };
+      } else {
+        // 日本語＋英数字モード
+        const cleaned = rawText
+          .replace(/[\r\n]+/g, " ")
+          .replace(/[|｜\[\]{}「」『』<>＜＞\\^~`]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const tokens = cleaned.split(" ").filter(t => t.length >= 2);
+        return {
+          full: cleaned,
+          tokens: [...new Set(tokens)]
+        };
+      }
+    }
 
     ocrCaptureBtn.addEventListener('click', async () => {
       if (isOcrRunning) return;
 
       if (!isScanning) {
-        alert("先に上部の「📷 スキャンを開始する」を押してカメラを起動し、読み取りたい文字を枠内に映してください。");
+        alert("先に上部の「📷 スキャンを開始する」を押してカメラを起動し、黄色い細枠に文字を合わせてください。");
         return;
       }
 
@@ -1838,34 +1979,92 @@
 
       isOcrRunning = true;
       ocrCaptureBtn.disabled = true;
+      ocrCandidatesEl.classList.remove('visible');
       ocrStatusText.style.display = "block";
-      ocrStatusText.textContent = "文字を解析中...（初回は言語データ読込のため数秒かかります）";
+      ocrStatusText.textContent = "黄色い細枠内を解析中...";
 
       try {
+        // 画面表示上の object-fit: cover のアスペクト比を考慮して、黄色い細枠（幅84% × 高さ24%）に一致する領域を正確に切り出す
         const vw = video.videoWidth;
         const vh = video.videoHeight;
-        const cropW = Math.floor(vw * 0.82);
-        const cropH = Math.floor(vh * 0.68);
-        const cropX = Math.floor((vw - cropW) / 2);
-        const cropY = Math.floor((vh - cropH) / 2);
+        const rectW = video.clientWidth || 340;
+        const rectH = video.clientHeight || 240;
 
+        const videoRatio = vw / vh;
+        const boxRatio = rectW / rectH;
+
+        let visibleW = vw, visibleH = vh, offsetX = 0, offsetY = 0;
+        if (videoRatio > boxRatio) {
+          visibleW = vh * boxRatio;
+          offsetX = (vw - visibleW) / 2;
+        } else {
+          visibleH = vw / boxRatio;
+          offsetY = (vh - visibleH) / 2;
+        }
+
+        const cropW = Math.floor(visibleW * 0.84);
+        const cropH = Math.floor(visibleH * 0.24);
+        const cropX = Math.floor(offsetX + (visibleW - cropW) / 2);
+        const cropY = Math.floor(offsetY + (visibleH - cropH) / 2);
+
+        // 小さい印字も正確に読めるよう2倍に拡大して描画
+        const scale = 2;
         const canvas = document.createElement('canvas');
-        canvas.width = cropW;
-        canvas.height = cropH;
+        canvas.width = cropW * scale;
+        canvas.height = cropH * scale;
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
-        const imgData = ctx.getImageData(0, 0, cropW, cropH);
+        // 大津の二値化（適応的な白黒化）で背景の影・ノイズを飛ばし文字だけをくっきり残す
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128));
-          data[i] = data[i + 1] = data[i + 2] = contrasted;
+        const histogram = new Array(256).fill(0);
+        const grays = new Uint8Array(data.length / 4);
+
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          const g = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+          grays[p] = g;
+          histogram[g]++;
+        }
+
+        // 大津の閾値計算
+        const totalPixels = grays.length;
+        let sum = 0;
+        for (let t = 0; t < 256; t++) sum += t * histogram[t];
+        let sumB = 0, wB = 0, wF = 0, maxVar = 0, threshold = 128;
+        for (let t = 0; t < 256; t++) {
+          wB += histogram[t];
+          if (wB === 0) continue;
+          wF = totalPixels - wB;
+          if (wF === 0) break;
+          sumB += t * histogram[t];
+          const mB = sumB / wB;
+          const mF = (sum - sumB) / wF;
+          const varBetween = wB * wF * (mB - mF) * (mB - mF);
+          if (varBetween > maxVar) {
+            maxVar = varBetween;
+            threshold = t;
+          }
+        }
+
+        // 白地黒文字に正規化（もし黒地白文字ラベルだった場合は自動反転）
+        let darkCount = 0;
+        for (let p = 0; p < totalPixels; p++) {
+          if (grays[p] < threshold) darkCount++;
+        }
+        const invert = darkCount > totalPixels * 0.6;
+
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          let isInk = grays[p] < threshold;
+          if (invert) isInk = !isInk;
+          const val = isInk ? 0 : 255;
+          data[i] = data[i + 1] = data[i + 2] = val;
         }
         ctx.putImageData(imgData, 0, 0);
 
         const lang = ocrLangSelect.value;
-        const result = await Tesseract.recognize(canvas, lang, {
+        const worker = await Tesseract.createWorker(lang, 1, {
           logger: m => {
             if (m.status === 'recognizing text') {
               ocrStatusText.textContent = `文字認識中... ${Math.round(m.progress * 100)}%`;
@@ -1873,23 +2072,54 @@
           }
         });
 
-        const rawText = (result.data.text || "")
-          .replace(/[\r\n]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
+        // 単一行モード(PSM 7)＆英数字ホワイトリストを設定して文字化けを徹底防止
+        const params = {
+          tessedit_pageseg_mode: '7'
+        };
+        if (lang === "eng") {
+          params.tessedit_char_whitelist = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_/. ";
+        }
+        await worker.setParameters(params);
 
-        if (rawText) {
+        const result = await worker.recognize(canvas);
+        await worker.terminate();
+
+        const cleaned = cleanOcrOutput(result.data.text || "", lang);
+
+        if (cleaned.full) {
           triggerFeedback("OK");
-          invItemNameInput.value = rawText;
+          // 複数の単語が取れた場合は最も長い英数字列を優先セットし、全候補チップも下に表示
+          const bestMatch = cleaned.tokens.length > 0
+            ? cleaned.tokens.reduce((a, b) => (b.length > a.length ? b : a), cleaned.tokens[0])
+            : cleaned.full;
+
+          invItemNameInput.value = bestMatch;
           lastInputSource = "OCR読取";
           invTodayDisplay.textContent = getTodayDateString();
           invItemQtyInput.value = "1";
-          invItemQtyInput.focus();
-          invItemQtyInput.select();
-          showToast(`OCR読取完了: ${rawText}`);
+
+          // 複数候補がある場合はワンタップ選択チップを表示
+          if (cleaned.tokens.length > 1 || cleaned.full !== bestMatch) {
+            ocrCandidatesEl.innerHTML = `<span class="ocr-candidate-label">▼ 他の認識候補（タップで切替）：</span>`;
+            const allChoices = [...new Set([cleaned.full, ...cleaned.tokens])];
+            allChoices.forEach(choice => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'ocr-chip';
+              chip.textContent = choice;
+              chip.addEventListener('click', () => {
+                invItemNameInput.value = choice;
+                showToast(`選択: ${choice}`);
+              });
+              ocrCandidatesEl.appendChild(chip);
+            });
+            ocrCandidatesEl.classList.add('visible');
+          }
+
+          showToast(`OCR読取完了: ${bestMatch}`);
         } else {
           triggerFeedback("NG");
-          alert("文字を認識できませんでした。\nピントを合わせるか、ズーム・ライトを使って再試行してください。");
+          alert("文字を認識できませんでした。\n黄色い細枠の中に型番1行だけを収めて再試行してください。");
         }
       } catch (err) {
         alert("OCR処理中にエラーが発生しました。\n" + err);
@@ -1905,6 +2135,12 @@
     // ==========================================
     invItemNameInput.addEventListener('input', () => {
       lastInputSource = "手入力";
+    });
+
+    document.getElementById('inv-clear-name-btn').addEventListener('click', () => {
+      invItemNameInput.value = "";
+      ocrCandidatesEl.classList.remove('visible');
+      invItemNameInput.focus();
     });
 
     document.querySelectorAll('.qty-step-btn').forEach(btn => {
@@ -1957,6 +2193,7 @@
       addInventoryRecord(name, qty, lastInputSource);
       invItemNameInput.value = "";
       invItemQtyInput.value = "1";
+      ocrCandidatesEl.classList.remove('visible');
       lastInputSource = "手入力";
     });
 
@@ -2156,6 +2393,7 @@
         isScanning = true;
         standbyOverlay.style.display = "none";
         hudOverlay.classList.add("active");
+        hudReticle.classList.toggle('ocr-slit', activeWorkspace === 'inventory-view');
         startBtn.style.display = "none";
         stopBtn.style.display = "flex";
         statusPill.classList.add("scanning");
