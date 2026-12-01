@@ -159,7 +159,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* 画面全体を100dvhに固定し、上部カメラ固定＋下部独立スクロールを実現 */
     html, body {
       margin: 0;
       padding: 0;
@@ -311,11 +310,11 @@
       color: #fff;
     }
 
-    /* スリム化したカメラビューファインダー（下の確認エリアを広げるため185pxに最適化） */
+    /* スリムカメラビューファインダー（210pxでQRコードの正方形とバーコード横幅を両立） */
     .viewfinder-wrapper {
       position: relative;
       width: 100%;
-      height: 185px;
+      height: 210px;
       background: #020617;
       border-radius: 14px;
       overflow: hidden;
@@ -331,12 +330,13 @@
       height: 100% !important;
       object-fit: cover !important;
     }
+    /* ライブラリが自動描画する暗いマスクや枠線を非表示（独自HUDと重複しないようにする） */
     #reader__scan_region img,
-    #reader__dashboard {
+    #reader__dashboard,
+    #qr-shaded-region {
       display: none !important;
     }
 
-    /* カメラ画面内に浮かび上がるリアルタイム読取結果HUDバッジ */
     .cam-result-toast {
       position: absolute;
       bottom: 8px;
@@ -427,15 +427,15 @@
     }
     .hud-reticle {
       position: relative;
-      width: 82%;
-      height: 70%;
+      width: 84%;
+      height: 76%;
       border-radius: 12px;
-      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.42);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);
       transition: all 0.22s ease;
     }
     .hud-reticle.ocr-slit {
       width: 84%;
-      height: 30%;
+      height: 28%;
       border: 2px solid #f59e0b;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.65);
     }
@@ -483,7 +483,6 @@
       100% { top: 10%; opacity: 0.4; }
     }
 
-    /* カメラ操作（開始/停止ボタン＋ズーム・ライトを1行に集約して省スペース化） */
     .camera-control-bar {
       display: flex;
       align-items: center;
@@ -606,7 +605,7 @@
       color: var(--primary);
     }
 
-    /* 最新結果カード（スクロールなしで一望できるコンパクト設計） */
+    /* 最新結果カード */
     .result-card {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
@@ -1288,14 +1287,14 @@
         </div>
       </div>
 
-      <!-- カメラ内リアルタイム結果通知バッジ（視線移動ゼロで確認可能） -->
+      <!-- カメラ内リアルタイム結果通知バッジ -->
       <div id="cam-result-toast" class="cam-result-toast">
         <span id="cam-toast-badge" class="cam-toast-badge">読取完了</span>
         <span id="cam-toast-text" class="cam-toast-text">---</span>
       </div>
     </div>
 
-    <!-- スキャン開始/停止ボタン＋ズーム・ライトを1行に集約 -->
+    <!-- スキャン開始/停止ボタン＋ズーム・ライト -->
     <div class="camera-control-bar">
       <button id="start-btn" class="btn-main">📷 スキャンを開始する</button>
       <button id="stop-btn" class="btn-main stop">⏹ 停止</button>
@@ -1310,7 +1309,6 @@
   <!-- ==================== 下部独立スクロールエリア ==================== -->
   <div class="scrollable-workspace" id="scrollable-workspace">
 
-    <!-- 3ワークスペース切替タブ -->
     <div class="workspace-nav">
       <button class="nav-btn active" data-view="scan-view">
         <span>スキャン履歴</span>
@@ -1338,7 +1336,6 @@
         </div>
       </div>
 
-      <!-- 最新結果カード（スクロールなしで常に見える位置） -->
       <div class="result-card" id="latest-card">
         <div class="card-top">
           <span id="judge-banner" class="judge-banner">スキャン待機中</span>
@@ -1376,7 +1373,6 @@
           <span style="font-size:0.7rem; font-weight:700; color:var(--text-muted);">バーコード / OCR / 手入力</span>
         </div>
 
-        <!-- 高精度1行スリットOCRボックス -->
         <div class="ocr-box">
           <div class="ocr-action-row">
             <select id="ocr-lang-select" class="ocr-lang-select">
@@ -1502,7 +1498,7 @@
     });
 
     // ==========================================
-    // 1. サウンド＆ビジュアルフィードバック（カメラ内HUD通知付き）
+    // 1. サウンド＆ビジュアルフィードバック
     // ==========================================
     let audioCtx = null;
     let camToastTimer = null;
@@ -1793,7 +1789,6 @@
       const code32Clean = code32Result ? code32Result.replace(" (※CD不一致)", "") : null;
       const resolvedValue = code32Clean || decodedText;
 
-      // 下部スクロールエリアを自動的に先頭（最新確認カード位置）へ戻す
       scrollableWorkspace.scrollTo({ top: 0, behavior: 'smooth' });
 
       if (activeWorkspace === "inventory-view") {
@@ -2047,7 +2042,7 @@
         const vw = video.videoWidth;
         const vh = video.videoHeight;
         const rectW = video.clientWidth || 340;
-        const rectH = video.clientHeight || 185;
+        const rectH = video.clientHeight || 210;
 
         const videoRatio = vw / vh;
         const boxRatio = rectW / rectH;
@@ -2062,7 +2057,7 @@
         }
 
         const cropW = Math.floor(visibleW * 0.84);
-        const cropH = Math.floor(visibleH * 0.30);
+        const cropH = Math.floor(visibleH * 0.28);
         const cropX = Math.floor(offsetX + (visibleW - cropW) / 2);
         const cropY = Math.floor(offsetY + (visibleH - cropH) / 2);
 
@@ -2419,7 +2414,7 @@
     });
 
     // ==========================================
-    // 9. カメラ起動・停止・ズーム制御
+    // 9. カメラ起動・停止・ズーム制御（高安定・高認識版）
     // ==========================================
     async function startScanner() {
       initAudio();
@@ -2431,17 +2426,28 @@
       }
 
       try {
+        // iOSでのCode39認識安定性のためソフトウェアデコード(ZXing)を確実に使用
         html5QrCode = new Html5Qrcode("reader", {
           formatsToSupport: getFormatsForMode(),
-          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          verbose: false
         });
 
         const config = {
-          fps: 20,
-          qrbox: (w, h) => ({ width: Math.floor(w * 0.82), height: Math.floor(h * 0.70) })
+          fps: 15,
+          // スリムなビューファインダーでもQRの正方形とCode39の横幅の両方を収めるサイズ
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const w = Math.min(Math.floor(viewfinderWidth * 0.85), 320);
+            const h = Math.min(Math.floor(viewfinderHeight * 0.82), 180);
+            return { width: Math.max(w, 200), height: Math.max(h, 130) };
+          }
         };
 
-        await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess, () => {});
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          onScanSuccess,
+          () => {}
+        );
 
         isScanning = true;
         standbyOverlay.style.display = "none";
