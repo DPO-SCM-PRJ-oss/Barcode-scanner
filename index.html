@@ -15,6 +15,7 @@
 :root{--bg:#f2f4f8;--card:#fff;--tx:#0f172a;--sub:#64748b;--bd:#dbe1ea;--ac:#2563eb;--ok:#16a34a;--ng:#dc2626;--wn:#d97706;--in:#eef2f7}
 [data-theme=dark]{--bg:#0b1220;--card:#151e30;--tx:#e8edf5;--sub:#93a1b8;--bd:#25324a;--ac:#4c8dff;--ok:#22c55e;--ng:#f87171;--wn:#fbbf24;--in:#0f182a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
 .cam{position:relative;flex:0 0 auto;height:40dvh;min-height:210px;background:#000;overflow:hidden;padding-top:env(safe-area-inset-top)}
@@ -36,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .tabs{display:flex;background:var(--card);border-bottom:1px solid var(--bd);flex:0 0 auto}
 .tabs button{flex:1;border:0;background:none;color:var(--sub);padding:12px 4px;font-size:14px;font-weight:700;border-bottom:3px solid transparent}
 .tabs button.a{color:var(--ac);border-bottom-color:var(--ac)}
-.panel{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;-webkit-user-select:text;user-select:text}
+.panel{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px;-webkit-user-select:text;user-select:text}
 .pane{display:none}.pane.a{display:block}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -54,8 +55,17 @@ h3{margin:0 0 8px;font-size:15px}
 .a9{color:var(--ac);font-weight:800;font-size:15px}
 .bar{height:14px;background:var(--in);border-radius:7px;overflow:hidden;border:1px solid var(--bd)}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
 .sm{font-size:12px;color:var(--sub)}
-.qty{display:flex;gap:6px;align-items:center}.qty input{text-align:center;font-size:24px;font-weight:800;width:90px}
-.qty .btn{min-width:56px;padding:0 8px}
+.qty{display:flex;gap:6px;align-items:center;min-width:0}.qty input{text-align:center;font-size:24px;font-weight:800;flex:1;min-width:0;width:auto}
+.qty .btn{min-width:52px;padding:0 6px}
+.card{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:46px;line-height:1.2;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+.seg{display:flex;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--sub);font-size:15px;font-weight:800}
+.seg button.a{background:var(--ac);color:#fff}
+.shut{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#facc15;color:#000;font-weight:900;font-size:13px;line-height:1.2;box-shadow:0 2px 10px rgba(0,0,0,.5);padding:0}
+.shut:disabled{opacity:.5}
 .empty{text-align:center;color:var(--sub);padding:20px 0;font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90%}
 .toast.s{opacity:1}
@@ -67,10 +77,12 @@ h3{margin:0 0 8px;font-size:15px}
   <section class="cam" id="cam">
     <video id="v" playsinline muted autoplay></video>
     <div class="frame"></div><div class="band"></div>
+    <button class="shut" id="shut" hidden>📸<br>認識</button>
     <div class="hud" id="hud">カメラ起動中…</div>
     <div class="flash" id="flash"></div>
     <div class="ctrl">
       <div class="zoom">🔍<input type="range" id="z" min="1" max="5" step="0.1" value="1"><span id="zv">1.0x</span></div>
+      <button class="cb" id="mb" title="読取モード切替" hidden>📷</button>
       <button class="cb" id="tb" title="ライト">🔦</button>
       <button class="cb" id="sb" title="音">🔊</button>
       <button class="cb" id="thb" title="テーマ">🌓</button>
@@ -116,12 +128,14 @@ h3{margin:0 0 8px;font-size:15px}
     <section class="pane" id="p-inv">
       <div class="card">
         <h3>棚卸入力</h3>
-        <div class="sm">バーコードをかざすと品名・実施日が自動入力されます。</div>
+        <label>品名の入力方法（カメラ）</label>
+        <div class="seg" id="mseg"><button data-m="bc" class="a">📷 バーコード</button><button data-m="ocr">🔠 OCR</button></div>
+        <div class="sm" id="mhint" style="margin-top:6px"></div>
         <label>実施日</label><input type="date" id="idt">
         <label>品名（バーコード / OCR / 手入力）</label>
         <input type="text" id="inm" placeholder="型番・品名" autocapitalize="characters" autocomplete="off">
         <div class="row" style="margin-top:8px">
-          <button class="btn" id="ocr">🔠 1行OCR</button>
+          <button class="btn p" id="ocr" hidden>📸 撮影して認識</button>
           <button class="btn s" id="icl">品名クリア</button>
         </div>
         <label>数量</label>
@@ -186,7 +200,7 @@ try{const i180=mkIcon(180),i192=mkIcon(192),i512=mkIcon(512);$("#ati").href=i180
 let ac;document.addEventListener("pointerdown",()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}},{passive:true});
 function beep(type){if(!sound||!ac)return;const seq={ok:[[880,.09]],dup:[[600,.1],[600,.1]],ng:[[200,.35]],info:[[740,.07]]}[type]||[[800,.08]];let t=ac.currentTime;
   seq.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type==="ng"?"sawtooth":"sine";o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d+.05})}
-function fb(type,msg){const h=$("#hud");h.className="hud "+type;h.textContent=msg;
+let lastFb=0;function fb(type,msg){lastFb=Date.now();const h=$("#hud");h.className="hud "+type;h.textContent=msg;
   const f=$("#flash");f.style.background={ok:"#16a34a",ng:"#dc2626",dup:"#d97706",info:"#2563eb"}[type];f.classList.remove("go");void f.offsetWidth;f.classList.add("go");
   beep(type);try{navigator.vibrate&&navigator.vibrate(type==="ng"?[200,80,200]:type==="dup"?[80,60,80]:60)}catch(e){}}
 $("#sb").onclick=()=>{sound=!sound;sv("lsp_s",sound);$("#sb").textContent=sound?"🔊":"🔇"};$("#sb").textContent=sound?"🔊":"🔇";
@@ -201,22 +215,45 @@ function toA(raw){const s=N(raw);
 
 /* ---------- camera / scanner ---------- */
 const v=$("#v"),cam=$("#cam"),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
-let stream,track,caps={},hwZoom=false,dz=1,running=false,torch=false,lastCode="",lastT=0,ocrMode=false,reader;
-let bd=null,tick=0,errT=0;
-function idle(){return "スキャン待機中 ["+(bd?"Native+":"")+(window.jsQR?"jsQR+":"")+(window.ZXing?"ZXing":"")+"]"}
-function initReader(){
-  try{if(window.BarcodeDetector)bd=new BarcodeDetector({formats:["qr_code","code_39"]})}catch(e){bd=null}
-  if(!window.ZXing)return;const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.CODE_39]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);reader=new ZXing.MultiFormatReader();reader.setHints(h)}
+let stream,track,caps={},hwZoom=false,dz=1,running=false,torch=false,lastCode="",lastT=0,ocrMode=false;
+let tick=0,errT=0,busy=false,busyAt=0,ms=0,wk=null,eng=null,t0s=0;
+const PLAN=[{r:1,w:720},{r:0,w:720,inv:1},{r:1,w:720},{r:1,w:1280,hard:1}]; // r:1=枠内 / 0=画面全体。hard=高解像度＋徹底解析
+function idle(){return "スキャン待機中"+(ms?" · "+Math.round(ms)+"ms/枚":"")}
+// 解析エンジン（Worker内でも動くよう外部変数に依存しない）
+function makeEngine(){
+  const Z=self.ZXing,J=self.jsQR;let rQ,r39,r39h;
+  if(Z){const mk=(f,hard)=>{const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,f);if(hard)h.set(Z.DecodeHintType.TRY_HARDER,true);const r=new Z.MultiFormatReader();r.setHints(h);return r};
+    r39=mk([Z.BarcodeFormat.CODE_39],false);r39h=mk([Z.BarcodeFormat.CODE_39],true);rQ=mk([Z.BarcodeFormat.QR_CODE],true)}
+  return function(d,w,h,o){
+    if(!Z&&!J)throw new Error("読取ライブラリ未読込（オンライン接続を確認）");
+    if(J){const q=J(d,w,h,{inversionAttempts:o.inv?"attemptBoth":"dontInvert"});if(q&&q.data)return{t:q.data,f:"QR"}}
+    if(!Z)return null;
+    const n=w*h,g=new Uint8ClampedArray(n);for(let i=0,j=0;i<n;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+    const bm=()=>new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(g,w,h)));
+    const tr=(r,f)=>{try{return{t:r.decode(bm()).getText(),f:f}}catch(e){if(!(e instanceof Z.Exception))throw e}return null};
+    return tr(o.hard?r39h:r39,"Code39")||(o.hard?tr(rQ,"QR"):null)}}
+function initEngine(){
+  try{
+    const src='importScripts("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");'
+      +'const run=('+makeEngine.toString()+')();onmessage=function(e){var m=e.data,r=null,er=null;try{r=run(new Uint8ClampedArray(m.buf),m.w,m.h,m.o)}catch(x){er=String(x&&x.message||x)}postMessage({r:r,e:er})}';
+    wk=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+    wk.onmessage=e=>done(e.data.r,e.data.e,t0s);
+    wk.onerror=()=>{wk=null;busy=false;eng=makeEngine()};   // Worker不可ならメインスレッドで継続
+  }catch(e){wk=null;eng=makeEngine()}}
+function done(r,err,t0){busy=false;ms=ms?ms*.8+(performance.now()-t0)*.2:(performance.now()-t0);
+  if(err){const n=Date.now();if(n-errT>5000){errT=n;fb("ng","スキャンエラー: "+err)}}
+  else if(r)onScan(r.t,r.f);
+  else if(Date.now()-lastFb>2500&&$("#hud").classList.contains("info"))$("#hud").textContent=idle()}
 async function startCam(){
   try{
     if(!navigator.mediaDevices)throw new Error("HTTPS必須");
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});
     v.srcObject=stream;await v.play();track=stream.getVideoTracks()[0];
     caps=(track.getCapabilities&&track.getCapabilities())||{};hwZoom="zoom"in caps;
     if(hwZoom){const z=$("#z");z.min=caps.zoom.min||1;z.max=Math.min(caps.zoom.max||5,8);z.step=caps.zoom.step||.1}
     try{await track.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
     $("#tb").style.opacity=("torch"in caps)?1:.45;
-    fb("info",idle());running=true;loop();
+    fb("info",idle());running=true;schedule();
   }catch(e){fb("ng","カメラ不可："+(e.message||e.name));$("#hud").onclick=()=>{$("#hud").onclick=null;startCam()}}}
 function setZoom(z){$("#zv").textContent=Number(z).toFixed(1)+"x";
   if(hwZoom){dz=1;v.style.transform="";track.applyConstraints({advanced:[{zoom:+z}]}).catch(()=>{})}
@@ -227,26 +264,19 @@ $("#tb").onclick=async()=>{if(!("torch"in caps))return toast("この端末では
 // 画面上の割合 → 映像ソース座標（object-fit:cover + デジタルズーム考慮）
 function srcRect(fx,fy,fw,fh){const r=cam.getBoundingClientRect(),vw=v.videoWidth,vh=v.videoHeight,s=Math.max(r.width/vw,r.height/vh),visW=r.width/s,visH=r.height/s,ox=(vw-visW)/2,oy=(vh-visH)/2,k=x=>.5+(x-.5)/dz;
   const x0=k(fx),y0=k(fy),x1=k(fx+fw),y1=k(fy+fh);return[ox+x0*visW,oy+y0*visH,(x1-x0)*visW,(y1-y0)*visH]}
-// 1フレームを「枠内(高解像度)」→「画面全体」の順に交互に解析。エンジンはNative → jsQR → ZXing
-async function decode(full){
-  const w=cv.width,h=cv.height;
-  if(bd){try{const a=await bd.detect(cv);if(a.length&&a[0].rawValue)return{t:a[0].rawValue,f:a[0].format==="qr_code"?"QR":"Code39"}}catch(e){bd=null}}
-  if(window.jsQR){const d=cx.getImageData(0,0,w,h).data,r=jsQR(d,w,h,{inversionAttempts:full?"attemptBoth":"dontInvert"});if(r&&r.data)return{t:r.data,f:"QR"}}
-  if(reader){try{const r=reader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))));
-      return{t:r.getText(),f:r.getBarcodeFormat()===ZXing.BarcodeFormat.QR_CODE?"QR":"Code39"}}
-    catch(e){if(!(e instanceof ZXing.Exception))throw e}}
-  return null}
-async function loop(){
-  if(!running)return;
-  if(v.readyState>=2&&v.videoWidth&&!ocrMode&&!document.hidden){
-    try{
-      const full=(tick++%2===1),[sx,sy,sw,sh]=full?srcRect(0,0,1,1):srcRect(.06,.16,.88,.68),sc=Math.min(1,1100/sw);
-      cv.width=Math.max(1,Math.round(sw*sc));cv.height=Math.max(1,Math.round(sh*sc));
-      cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
-      const r=await decode(full);if(r)onScan(r.t,r.f);
-    }catch(e){const n=Date.now();if(n-errT>5000){errT=n;fb("ng","スキャンエラー: "+(e.message||e.name||e))}}
-  }
-  setTimeout(loop,60)}
+// 新しい映像フレームごとに解析（requestVideoFrameCallback対応。解析中のフレームは捨てて常に最新を処理）
+function schedule(){if(!running)return;if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(step);else requestAnimationFrame(step)}
+function step(){
+  schedule();
+  if(busy&&Date.now()-busyAt>4000)busy=false;
+  if(busy||ocrMode||document.hidden||v.readyState<2||!v.videoWidth)return;
+  const o=PLAN[tick++%PLAN.length],[sx,sy,sw,sh]=o.r?srcRect(.06,.16,.88,.68):srcRect(0,0,1,1),sc=Math.min(1,o.w/sw),
+    W=Math.max(1,Math.round(sw*sc)),H=Math.max(1,Math.round(sh*sc));
+  if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
+  cx.drawImage(v,sx,sy,sw,sh,0,0,W,H);
+  const t0=performance.now(),id=cx.getImageData(0,0,W,H);
+  if(wk){busy=true;busyAt=Date.now();t0s=t0;wk.postMessage({buf:id.data.buffer,w:W,h:H,o:o},[id.data.buffer])}
+  else{try{done(eng(id.data,W,H,o),null,t0)}catch(e){done(null,e.message||String(e),t0)}}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!stream?.active)startCam()});
 
 /* ---------- scan handling ---------- */
@@ -268,7 +298,7 @@ function onScan(text,fmt){
 
 /* ---------- tabs ---------- */
 function setTab(t){tab=t;sv("lsp_t",t);$$("#tabs button").forEach(b=>b.classList.toggle("a",b.dataset.t===t));$$(".pane").forEach(p=>p.classList.toggle("a",p.id==="p-"+t));
-  if(t!=="inv")setOcr(false);$("#panel").scrollTop=0}
+  applyMode();$("#panel").scrollTop=0}
 $$("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
 /* ---------- history ---------- */
@@ -332,13 +362,25 @@ $("#ishare").onclick=async()=>{if(!inv.length)return toast("データがあり�
 /* ---------- OCR (1行) ---------- */
 let tessP,worker;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{tessP=null;rej(new Error("OCR読込失敗"))};document.head.appendChild(s)}))}
-function setOcr(on){ocrMode=on;cam.classList.toggle("ocr",on);$("#ocr").textContent=on?"📸 撮影して認識":"🔠 1行OCR";$("#ocr").classList.toggle("p",on);
-  if(on)fb("info","黄色い枠に型番1行を合わせてください");else if(running)fb("info",idle())}
-$("#ocr").onclick=async()=>{
-  if(!ocrMode){setOcr(true);loadTess().catch(()=>{});return}
+let mode=ld("lsp_m","bc"),ocrBusy=false,wkP=null;
+function warmOcr(){return wkP||(wkP=loadTess().then(async()=>{worker=await Tesseract.createWorker("eng");
+  await worker.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_./ "})}).catch(e=>{wkP=null;throw e}))}
+// 読取モード（バーコード / OCR）。選択は保存され、認識後もそのモードを維持する
+function applyMode(){
+  ocrMode=(tab==="inv"&&mode==="ocr");
+  cam.classList.toggle("ocr",ocrMode);
+  $$("#mseg button").forEach(b=>b.classList.toggle("a",b.dataset.m===mode));
+  $("#ocr").hidden=!ocrMode;$("#shut").hidden=!ocrMode;$("#mb").hidden=tab!=="inv";$("#mb").textContent=mode==="ocr"?"🔠":"📷";
+  $("#mhint").textContent=mode==="ocr"?"黄色い枠に型番1行を合わせて「認識」。認識後もOCRのまま連続で読み取れます。":"バーコード／QRをかざすと品名・実施日が自動入力されます。";
+  if(running)fb("info",ocrMode?"OCRモード：黄色い枠に型番1行を合わせて「認識」":idle());
+  if(ocrMode)warmOcr().catch(()=>{})}
+function setMode(m){mode=m;sv("lsp_m",m);applyMode()}
+$$("#mseg button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$("#mb").onclick=()=>setMode(mode==="ocr"?"bc":"ocr");
+async function doOcr(){
+  if(ocrBusy||!ocrMode)return;ocrBusy=true;$("#ocr").disabled=$("#shut").disabled=true;
   try{
-    fb("info","文字認識中…");await loadTess();
-    if(!worker){worker=await Tesseract.createWorker("eng");await worker.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_./ "})}
+    fb("info","文字認識中…");await warmOcr();
     const[sx,sy,sw,sh]=srcRect(.05,.43,.9,.14),sc=Math.min(3,Math.max(1,1400/sw)),c=document.createElement("canvas");c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);
     const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
     const im=x.getImageData(0,0,c.width,c.height),d=im.data;let lo=255,hi=0;
@@ -346,13 +388,16 @@ $("#ocr").onclick=async()=>{
     const k=255/Math.max(1,hi-lo);for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(d[i]-lo)*k));d[i]=d[i+1]=d[i+2]=g}
     x.putImageData(im,0,0);
     const r=await worker.recognize(c),t=r.data.text.replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim();
-    if(!t){fb("ng","文字を認識できません。枠に合わせて再撮影");return}
-    $("#inm").value=t.toUpperCase();$("#idt").value=today();setOcr(false);fb("ok","OCR: "+t)
-  }catch(e){fb("ng","OCR失敗："+(e.message||e))}};
+    if(!t){fb("ng","文字を認識できません。枠に合わせて再度「認識」");return}
+    $("#inm").value=t.toUpperCase();$("#idt").value=today();fb("ok","OCR: "+t)
+  }catch(e){fb("ng","OCR失敗："+(e.message||e))}
+  finally{ocrBusy=false;$("#ocr").disabled=$("#shut").disabled=false}}
+$("#ocr").onclick=doOcr;$("#shut").onclick=doOcr;
+cam.addEventListener("click",e=>{if(ocrMode&&!e.target.closest(".ctrl,.hud,.shut"))doOcr()});
 
 /* ---------- init ---------- */
 renderHist();renderCheck();renderInv();setTab(tab);
-initReader();if(window.ZXing||window.jsQR||bd)startCam();else fb("ng","読取ライブラリ読込失敗（オンライン接続を確認）");
+initEngine();startCam();
 </script>
 </body>
 </html>
