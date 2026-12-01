@@ -20,11 +20,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #app{display:flex;flex-direction:column;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
 .cam{position:relative;flex:0 0 auto;height:40dvh;min-height:210px;background:#000;overflow:hidden;padding-top:env(safe-area-inset-top)}
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
-.frame{position:absolute;left:6%;top:16%;width:88%;height:68%;border:2px solid rgba(255,255,255,.6);border-radius:14px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.16)}
-.frame::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:rgba(255,60,60,.8);animation:sc 1.6s ease-in-out infinite alternate}
+.aim{position:absolute;left:15%;top:27%;width:70%;height:46%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.2);border-radius:10px;--c:#fff;transition:--c .15s}
+.aim i{position:absolute;width:26px;height:26px;border:3px solid var(--c);filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.aim i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.aim i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.aim i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 10px}
+.aim i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.aim b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;filter:drop-shadow(0 0 2px rgba(0,0,0,.85))}
+.aim b::before,.aim b::after{content:"";position:absolute;background:var(--c)}
+.aim b::before{left:50%;top:0;width:2px;height:100%;margin-left:-1px}
+.aim b::after{top:50%;left:0;height:2px;width:100%;margin-top:-1px}
+.aim b u{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff3b30;z-index:1}
+.aim.hit{--c:#22c55e}
 @keyframes sc{from{transform:translateY(-50px)}to{transform:translateY(50px)}}
 .band{position:absolute;left:5%;top:43%;width:90%;height:14%;border:3px solid #facc15;border-radius:6px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.55);display:none}
-.cam.ocr .band{display:block}.cam.ocr .frame{display:none}
+.cam.ocr .band{display:block}.cam.ocr .aim{display:none}
 .hud{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);padding:8px 12px;border-radius:12px;background:rgba(15,23,42,.78);color:#fff;font-weight:700;font-size:15px;text-align:center;backdrop-filter:blur(6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s}
 .hud.ok{background:rgba(22,163,74,.92)}.hud.ng{background:rgba(220,38,38,.94)}.hud.dup{background:rgba(217,119,6,.94)}.hud.info{background:rgba(37,99,235,.9)}
 .flash{position:absolute;inset:0;pointer-events:none;opacity:0}.flash.go{animation:fl .5s}
@@ -35,7 +45,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .cb{width:40px;height:40px;border:0;border-radius:50%;background:rgba(15,23,42,.72);color:#fff;font-size:18px;padding:0}
 .cb.on{background:#facc15;color:#000}
 .tabs{display:flex;background:var(--card);border-bottom:1px solid var(--bd);flex:0 0 auto}
-.tabs button{flex:1;border:0;background:none;color:var(--sub);padding:12px 4px;font-size:14px;font-weight:700;border-bottom:3px solid transparent}
+.tabs button{flex:1;border:0;background:none;color:var(--sub);padding:12px 2px;font-size:13px;font-weight:700;border-bottom:3px solid transparent}
 .tabs button.a{color:var(--ac);border-bottom-color:var(--ac)}
 .panel{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px;-webkit-user-select:text;user-select:text}
 .pane{display:none}.pane.a{display:block}
@@ -44,7 +54,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .btn{min-height:44px;padding:0 14px;border:1px solid var(--bd);background:var(--in);color:var(--tx);border-radius:12px;font-size:15px;font-weight:700}
 .btn.p{background:var(--ac);border-color:var(--ac);color:#fff}.btn.d{color:var(--ng)}.btn.s{min-height:36px;padding:0 10px;font-size:13px}
 .btn:active{transform:scale(.97)}
-input,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-family:inherit;-webkit-user-select:text;user-select:text}
+input,textarea,select{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-family:inherit;-webkit-user-select:text;user-select:text}
 textarea{height:90px;resize:vertical}
 label{font-size:12px;color:var(--sub);font-weight:700;display:block;margin:8px 0 4px}
 h3{margin:0 0 8px;font-size:15px}
@@ -61,6 +71,9 @@ h3{margin:0 0 8px;font-size:15px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:46px;line-height:1.2;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+.mdl{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--card);color:var(--tx);border-radius:16px;padding:16px;width:100%;max-width:480px;max-height:85dvh;overflow:auto;border:1px solid var(--bd)}
+input[type=search]{-webkit-appearance:none;appearance:none}
 .seg{display:flex;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--sub);font-size:15px;font-weight:800}
 .seg button.a{background:var(--ac);color:#fff}
@@ -76,13 +89,14 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 <div id="app">
   <section class="cam" id="cam">
     <video id="v" playsinline muted autoplay></video>
-    <div class="frame"></div><div class="band"></div>
+    <div class="aim" id="aim"><i></i><i></i><i></i><i></i><b><u></u></b></div><div class="band"></div>
     <button class="shut" id="shut" hidden>📸<br>認識</button>
     <div class="hud" id="hud">カメラ起動中…</div>
     <div class="flash" id="flash"></div>
     <div class="ctrl">
       <div class="zoom">🔍<input type="range" id="z" min="1" max="5" step="0.1" value="1"><span id="zv">1.0x</span></div>
       <button class="cb" id="mb" title="読取モード切替" hidden>📷</button>
+      <button class="cb" id="ab" title="読取範囲（十字枠内のみ）">🎯</button>
       <button class="cb" id="tb" title="ライト">🔦</button>
       <button class="cb" id="sb" title="音">🔊</button>
       <button class="cb" id="thb" title="テーマ">🌓</button>
@@ -92,6 +106,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
     <button data-t="scan" class="a">📷 読取</button>
     <button data-t="check">✅ 照合</button>
     <button data-t="inv">📦 棚卸</button>
+    <button data-t="set">⚙ 設定</button>
   </nav>
   <main class="panel" id="panel">
     <!-- 読取 -->
@@ -100,28 +115,43 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
         <div><b id="hc">0</b> 件の履歴 <div class="sm">QR / Code39（→Code32自動変換）</div></div>
         <div class="row"><button class="btn s" id="hcsv">CSV保存</button><button class="btn s d" id="hclr">全削除</button></div>
       </div>
+      <div class="card">
+        <input type="search" id="hq" placeholder="🔍 検索（品番・コード・備考・判定）" autocomplete="off">
+        <div class="seg" id="hseg" style="margin-top:8px"><button data-f="all" class="a">全て</button><button data-f="chk">照合</button><button data-f="inv">棚卸</button><button data-f="scan">読取</button></div>
+      </div>
       <div class="card" id="hl"></div>
     </section>
     <!-- 照合 -->
     <section class="pane" id="p-check">
-      <div class="card">
-        <div class="row" style="justify-content:space-between"><h3>進捗</h3><b id="pt">0 / 0</b></div>
-        <div class="bar"><i id="pb"></i></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn s" id="rem">未検品を表示</button>
-          <button class="btn s" id="rchk">検品状況リセット</button>
-        </div>
-        <div id="rl" style="display:none;margin-top:8px"></div>
+      <div class="card" id="ent" hidden style="border:2px solid var(--ac)">
+        <h3>📥 箱数を入力（照合先）</h3>
+        <div class="sm">品番</div><div class="c" id="ec" style="font-weight:800;word-break:break-all;font-size:16px"></div>
+        <label>箱数（手入力）</label>
+        <div class="qty"><button class="btn" data-e="-1">−1</button><input type="text" id="eq" inputmode="numeric" pattern="[0-9]*" value="0"><button class="btn" data-e="1">+1</button><button class="btn" data-e="10">+10</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn p" id="eok" style="flex:1">確定して照合</button><button class="btn" id="ecn">キャンセル</button></div>
       </div>
       <div class="card">
-        <h3>正解リスト登録</h3>
-        <textarea id="lt" placeholder="1行に1コード（貼り付け）"></textarea>
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">進捗</h3><b id="pt">0 / 0</b></div>
+        <div class="bar" style="margin-top:8px"><i id="pb"></i></div>
+        <div class="sm">① マスタQRを読取 → ② 照合先バーコードを読取 → ③ 箱数を入力</div>
+        <div class="seg" id="cseg" style="margin-top:10px"><button data-f="all" class="a">全て</button><button data-f="todo">未検品</button><button data-f="ng">NG</button><button data-f="ok">OK</button></div>
+        <div id="rl" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:10px"><button class="btn s" id="rcsv">結果CSV</button><button class="btn s d" id="rchk">検品結果リセット</button></div>
+      </div>
+      <div class="card">
+        <h3>マスタデータ登録</h3>
+        <div class="sm">1製品＝QR1枚。カメラでQRをかざすと自動登録されます（品番20桁＋箱数5桁）。</div>
+        <textarea id="lt" placeholder="手入力・貼り付け（1行1製品）&#10;例: 品番20桁＋箱数5桁の25桁連結&#10;または 品番,箱数"></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn p" id="lset">登録</button>
           <label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--tx)">CSV読込<input type="file" id="lf" accept=".csv,.txt,text/csv,text/plain" hidden></label>
-          <button class="btn d" id="lclr">リスト削除</button>
+          <button class="btn d" id="lclr">マスタ全削除</button>
         </div>
-        <div class="sm" style="margin-top:6px">CSVは各行の1列目を使用。Code39読取時はA+9桁・元の値どちらでも照合します。</div>
+        <div class="sm" style="margin-top:6px">形式：25桁連結（品番20桁＋箱数5桁）、または「品番,箱数」。照合先のバーコードは品番で突き合わせ、箱数は手入力と比較します。</div>
+      </div>
+          <div class="card" style="border:2px solid var(--ac)">
+        <button class="btn p" id="rsend" style="width:100%;min-height:52px;font-size:16px">📧 照合結果をメール送付</button>
+        <div class="sm" id="rto" style="margin-top:6px;word-break:break-all"></div>
       </div>
     </section>
     <!-- 棚卸 -->
@@ -152,13 +182,42 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
         <div id="il"></div>
         <div class="row" style="margin-top:10px">
           <button class="btn s" id="icsv">CSV保存</button>
-          <button class="btn s p" id="ishare">メール／共有</button>
           <button class="btn s d" id="iclr">全削除</button>
         </div>
+        <button class="btn p" id="isend" style="width:100%;margin-top:10px">📧 棚卸データをメール送付</button>
+        <div class="sm" id="ito" style="margin-top:4px;word-break:break-all"></div>
       </div>
+    </section>
+    <!-- 設定 -->
+    <section class="pane" id="p-set">
+      <div class="card">
+        <h3>📧 メール送付先</h3>
+        <label>照合結果の送付先（複数はカンマ区切り）</label>
+        <input type="text" id="sr" inputmode="email" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="例: kenpin@example.co.jp">
+        <label>棚卸データの送付先（複数はカンマ区切り）</label>
+        <input type="text" id="si" inputmode="email" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="例: tanaoroshi@example.co.jp">
+        <label>担当者名・拠点名（任意。件名と本文に入ります）</label>
+        <input type="text" id="sw" autocomplete="off" placeholder="例: 大分倉庫 山田">
+        <button class="btn p" id="ssv" style="width:100%;margin-top:14px">設定を保存</button>
+      </div>
+      <div class="card">
+        <h3>🎯 読取範囲</h3>
+        <div class="seg" id="as"><button data-v="pref" class="a">十字優先</button><button data-v="only">十字枠内のみ</button></div>
+        <div class="sm" id="ahint" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>送付方法</h3>
+        <div class="seg" id="sh"><button data-v="body" class="a">本文に貼り付け</button><button data-v="file">CSVを添付</button></div>
+        <div class="sm" id="shint" style="margin-top:8px"></div>
+      </div>
+      <div class="card sm">送付ボタンを押すと、宛先・件名・内容が入力済みのメール画面が開きます。最後の「送信」だけ、メール画面で押してください（ブラウザの仕様上、アプリから自動送信はできません）。</div>
     </section>
   </main>
 </div>
+<div class="mdl" id="mdl" hidden><div class="sheet">
+  <h3 id="mt"></h3><div id="mbody"></div>
+  <div class="row" style="margin-top:14px"><button class="btn p" id="mok" style="flex:1">保存</button><button class="btn" id="mcn">キャンセル</button><button class="btn d" id="mdel" hidden>削除</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -177,7 +236,7 @@ const nowS=iso=>{const d=new Date(iso);return pad(d.getMonth()+1)+"/"+pad(d.getD
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("s");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("s"),1800)}
 
 /* ---------- state ---------- */
-let hist=ld("lsp_h",[]),list=ld("lsp_l",[]),chk=ld("lsp_c",[]),inv=ld("lsp_i",[]);
+let hist=ld("lsp_h",[]),mas=ld("lsp_ms",[]),res=ld("lsp_rs",{}),inv=ld("lsp_i",[]);
 let tab=ld("lsp_t","scan"),sound=ld("lsp_s",true),theme=ld("lsp_th",null);
 
 /* ---------- theme ---------- */
@@ -216,10 +275,13 @@ function toA(raw){const s=N(raw);
 /* ---------- camera / scanner ---------- */
 const v=$("#v"),cam=$("#cam"),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
 let stream,track,caps={},hwZoom=false,dz=1,running=false,torch=false,lastCode="",lastT=0,ocrMode=false;
-let tick=0,errT=0,busy=false,busyAt=0,ms=0,wk=null,eng=null,t0s=0;
-const PLAN=[{r:1,w:720},{r:0,w:720,inv:1},{r:1,w:720},{r:1,w:1280,hard:1}]; // r:1=枠内 / 0=画面全体。hard=高解像度＋徹底解析
-function idle(){return "スキャン待機中"+(ms?" · "+Math.round(ms)+"ms/枚":"")}
-// 解析エンジン（Worker内でも動くよう外部変数に依存しない）
+let tick=0,errT=0,busy=false,busyAt=0,ms=0,wks=[],eng=null,t0s=0,npend=0,hit=null,perr=null;
+// 読取範囲（画面に対する割合 x,y,w,h）。a=十字枠 / w=その周辺 / f=画面全体
+const RO={a:[.15,.27,.70,.46],w:[.06,.16,.88,.68],f:[0,0,1,1]};
+// 十字優先＝十字枠を中心に周辺・全体も巡回 / 十字のみ＝十字枠内だけ。hard=高解像度＋徹底解析
+const PL={pref:[{r:"a",w:720},{r:"a",w:720},{r:"w",w:720},{r:"a",w:1000,hard:1},{r:"a",w:720},{r:"f",w:720,inv:1}],only:[{r:"a",w:720},{r:"a",w:720},{r:"a",w:1000,hard:1}]};
+function idle(){return "🎯 十字にコードを合わせてください"+(ms?" · "+Math.round(ms)+"ms":"")}
+// 解析エンジン（Worker内でも動くよう外部変数に依存しない）。jsQRのみ／ZXingのみ読み込んだWorkerで役割分担する
 function makeEngine(){
   const Z=self.ZXing,J=self.jsQR;let rQ,r39,r39h;
   if(Z){const mk=(f,hard)=>{const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,f);if(hard)h.set(Z.DecodeHintType.TRY_HARDER,true);const r=new Z.MultiFormatReader();r.setHints(h);return r};
@@ -231,15 +293,16 @@ function makeEngine(){
     const n=w*h,g=new Uint8ClampedArray(n);for(let i=0,j=0;i<n;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
     const bm=()=>new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(g,w,h)));
     const tr=(r,f)=>{try{return{t:r.decode(bm()).getText(),f:f}}catch(e){if(!(e instanceof Z.Exception))throw e}return null};
-    return tr(o.hard?r39h:r39,"Code39")||(o.hard?tr(rQ,"QR"):null)}}
-function initEngine(){
-  try{
-    const src='importScripts("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");'
-      +'const run=('+makeEngine.toString()+')();onmessage=function(e){var m=e.data,r=null,er=null;try{r=run(new Uint8ClampedArray(m.buf),m.w,m.h,m.o)}catch(x){er=String(x&&x.message||x)}postMessage({r:r,e:er})}';
-    wk=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
-    wk.onmessage=e=>done(e.data.r,e.data.e,t0s);
-    wk.onerror=()=>{wk=null;busy=false;eng=makeEngine()};   // Worker不可ならメインスレッドで継続
-  }catch(e){wk=null;eng=makeEngine()}}
+    return tr(o.hard?r39h:r39,"Code39")||tr(rQ,"QR")}}
+const WU={q:"https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js",z:"https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"};
+function mkWorker(k){
+  const src='importScripts("'+WU[k]+'");const run=('+makeEngine.toString()+')();onmessage=function(e){var m=e.data,r=null,er=null;try{r=run(new Uint8ClampedArray(m.buf),m.w,m.h,m.o)}catch(x){er=String(x&&x.message||x)}postMessage({r:r,e:er})}';
+  const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+  w.busy=false;w.onmessage=e=>{w.busy=false;part(e.data.r,e.data.e)};
+  w.onerror=()=>{wks=wks.filter(x=>x!==w);if(w.busy){w.busy=false;part(null,null)}if(!wks.length)eng=makeEngine()};   // 全Worker不可ならメインスレッドで継続
+  return w}
+function initEngine(){try{wks=[mkWorker("q"),mkWorker("z")]}catch(e){wks=[];eng=makeEngine()}}
+function part(r,e){npend=Math.max(0,npend-1);if(r&&!hit)hit=r;if(e&&!perr)perr=e;if(npend===0){const h=hit,er=perr;hit=perr=null;done(h,er,t0s)}}
 function done(r,err,t0){busy=false;ms=ms?ms*.8+(performance.now()-t0)*.2:(performance.now()-t0);
   if(err){const n=Date.now();if(n-errT>5000){errT=n;fb("ng","スキャンエラー: "+err)}}
   else if(r)onScan(r.t,r.f);
@@ -251,7 +314,7 @@ async function startCam(){
     v.srcObject=stream;await v.play();track=stream.getVideoTracks()[0];
     caps=(track.getCapabilities&&track.getCapabilities())||{};hwZoom="zoom"in caps;
     if(hwZoom){const z=$("#z");z.min=caps.zoom.min||1;z.max=Math.min(caps.zoom.max||5,8);z.step=caps.zoom.step||.1}
-    try{await track.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}
+    try{await track.applyConstraints({advanced:[{focusMode:"continuous",exposureMode:"continuous",pointsOfInterest:[{x:.5,y:.5}]}]})}catch(e){try{await track.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e2){}}
     $("#tb").style.opacity=("torch"in caps)?1:.45;
     fb("info",idle());running=true;schedule();
   }catch(e){fb("ng","カメラ不可："+(e.message||e.name));$("#hud").onclick=()=>{$("#hud").onclick=null;startCam()}}}
@@ -268,14 +331,15 @@ function srcRect(fx,fy,fw,fh){const r=cam.getBoundingClientRect(),vw=v.videoWidt
 function schedule(){if(!running)return;if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(step);else requestAnimationFrame(step)}
 function step(){
   schedule();
-  if(busy&&Date.now()-busyAt>4000)busy=false;
-  if(busy||ocrMode||document.hidden||v.readyState<2||!v.videoWidth)return;
-  const o=PLAN[tick++%PLAN.length],[sx,sy,sw,sh]=o.r?srcRect(.06,.16,.88,.68):srcRect(0,0,1,1),sc=Math.min(1,o.w/sw),
+  if(busy&&Date.now()-busyAt>4000){busy=false;npend=0}
+  if(busy||ocrMode||tab==="set"||document.hidden||v.readyState<2||!v.videoWidth)return;
+  const P=PL[cfg.aim==="only"?"only":"pref"],o=P[tick++%P.length],[sx,sy,sw,sh]=srcRect(...RO[o.r]),sc=Math.min(1.6,o.w/sw),
     W=Math.max(1,Math.round(sw*sc)),H=Math.max(1,Math.round(sh*sc));
   if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
   cx.drawImage(v,sx,sy,sw,sh,0,0,W,H);
   const t0=performance.now(),id=cx.getImageData(0,0,W,H);
-  if(wk){busy=true;busyAt=Date.now();t0s=t0;wk.postMessage({buf:id.data.buffer,w:W,h:H,o:o},[id.data.buffer])}
+  if(wks.length){busy=true;busyAt=Date.now();t0s=t0;npend=wks.length;hit=perr=null;       // 同じフレームを2エンジンで並列解析
+    wks.forEach((w,i)=>{const b=i===wks.length-1?id.data.buffer:id.data.buffer.slice(0);w.busy=true;w.postMessage({buf:b,w:W,h:H,o:o},[b])})}
   else{try{done(eng(id.data,W,H,o),null,t0)}catch(e){done(null,e.message||String(e),t0)}}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!stream?.active)startCam()});
 
@@ -283,18 +347,21 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!stream?.
 function onScan(text,fmt){
   const now=Date.now();if(text===lastCode&&now-lastT<2200){lastT=now;return}
   lastCode=text;lastT=now;
+  {const a=$("#aim");a.classList.add("hit");setTimeout(()=>a.classList.remove("hit"),500)}
   const a=fmt==="Code39"?toA(text):"";let st="",type="info",msg=text;
   if(tab==="check"){
-    if(!list.length){st="";fb("info","リスト未登録："+text)}
-    else{const key=list.find(x=>x===N(text)||(a&&x===a));
-      if(!key){st="NG";type="ng";msg="⚠️ リスト外（NG）："+(a||text)}
-      else if(chk.includes(key)){st="重複";type="dup";msg="🔁 検品済み（重複）："+key}
-      else{chk.push(key);sv("lsp_c",chk);st="OK";type="ok";msg="✅ 照合OK："+key}
-      fb(type,msg);renderCheck()}
+    if(fmt==="QR"){                       // QR = マスタ（照合元）
+      const r=parseMasters(text);
+      if(r.ok.length){addMasters(r.ok);st="マスタ";const m=r.ok[r.ok.length-1];fb("ok","📥 マスタ登録："+m.c+"（箱数 "+m.q+"）計"+mas.length+"製品")}
+      else{st="形式不正";fb("ng","⚠️ マスタ形式不正（読取"+String(text).trim().length+"文字／品番20桁＋箱数5桁）")}
+    }else st=checkScan(text,a);           // バーコード = 照合先
+    renderCheck();
   }else if(tab==="inv"){
     st="棚卸";$("#inm").value=a||text;$("#idt").value=today();fb("ok","📦 品名セット："+(a||text));$("#iq").focus&&0
   }else{fb("ok",(a?a+" ← ":"")+text)}
-  hist.unshift({id:now,t:new Date().toISOString(),f:fmt,r:text,a,s:st});if(hist.length>1000)hist.length=1000;sv("lsp_h",hist);renderHist()}
+  if(st===undefined)return;
+  logH({id:now,t:new Date().toISOString(),f:fmt,r:text,a,s:st})}
+function logH(o){hist.unshift(o);if(hist.length>1000)hist.length=1000;sv("lsp_h",hist);renderHist()}
 
 /* ---------- tabs ---------- */
 function setTab(t){tab=t;sv("lsp_t",t);$$("#tabs button").forEach(b=>b.classList.toggle("a",b.dataset.t===t));$$(".pane").forEach(p=>p.classList.toggle("a",p.id==="p-"+t));
@@ -304,37 +371,91 @@ $$("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 /* ---------- history ---------- */
 function copy(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).then(()=>toast("コピー: "+s),()=>fcopy(s));fcopy(s)}
 function fcopy(s){const t=document.createElement("textarea");t.value=s;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("コピー: "+s)}catch(e){toast("コピー失敗")}t.remove()}
+const tagCls=s=>({"OK":"ok","マスタ":"ok","品番OK":"ok","NG":"ng","箱数NG":"ng","形式不正":"ng","重複":"dup"}[s]||"");
+let hf="all",hq="",hmax=200;
+const HC=["OK","NG","箱数NG","重複","品番OK","マスタ","形式不正"];
+const hCat=h=>h.s==="棚卸"?"inv":HC.includes(h.s)?"chk":"scan";
+function hFilt(){const q=N(hq);return hist.filter(h=>(hf==="all"||hCat(h)===hf)&&(!q||N([h.r,h.a||"",h.x||"",h.s||"",h.f].join(" ")).includes(q)))}
 function renderHist(){
-  $("#hc").textContent=hist.length;
-  $("#hl").innerHTML=hist.length?hist.slice(0,200).map(h=>`<div class="it"><div class="m">
+  const L=hFilt();$("#hc").textContent=L.length+(L.length!==hist.length?" / "+hist.length:"");
+  $$("#hseg button").forEach(b=>b.classList.toggle("a",b.dataset.f===hf));
+  $("#hl").innerHTML=L.length?L.slice(0,hmax).map(h=>`<div class="it" style="flex-direction:column;align-items:stretch;gap:6px"><div class="m">
     <div class="c">${esc(h.r)}</div>${h.a?`<div class="a9">${esc(h.a)} <span class="sm">(Code32)</span></div>`:""}
-    <div class="t"><span class="tag">${h.f}</span>${h.s?`<span class="tag ${h.s==="OK"?"ok":h.s==="NG"?"ng":h.s==="重複"?"dup":""}">${h.s}</span>`:""}${nowS(h.t)}</div></div>
-    <div style="display:flex;flex-direction:column;gap:4px"><button class="btn s" data-c="${h.id}">コピー</button>${h.a?`<button class="btn s" data-ca="${h.id}">A+9桁</button>`:""}<button class="btn s d" data-d="${h.id}">削除</button></div></div>`).join("")+(hist.length>200?`<div class="sm" style="text-align:center;padding-top:8px">直近200件を表示（CSVは全件）</div>`:""):`<div class="empty">コードをかざすと履歴が表示されます</div>`}
+    ${h.x?`<div class="sm">${esc(h.x)}</div>`:""}<div class="t"><span class="tag">${esc(h.f)}</span>${h.s?`<span class="tag ${tagCls(h.s)}">${esc(h.s)}</span>`:""}${h.ed?`<span class="tag">修正済</span>`:""}${nowS(h.t)}</div></div>
+    <div class="row" style="gap:6px"><button class="btn s p" data-ed="${h.id}">✎ 修正</button><button class="btn s" data-c="${h.id}">コピー</button>${h.a?`<button class="btn s" data-ca="${h.id}">A+9桁</button>`:""}<button class="btn s d" data-d="${h.id}">削除</button></div></div>`).join("")
+    +(L.length>hmax?`<button class="btn" data-more="1" style="width:100%;margin-top:8px">さらに表示（残り${L.length-hmax}件）</button>`:""):`<div class="empty">${hist.length?"該当する履歴がありません":"コードをかざすと履歴が表示されます"}</div>`}
 $("#hl").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.c)copy(hist.find(h=>h.id==b.dataset.c).r);
+  if(b.dataset.more){hmax+=200;renderHist()}
+  else if(b.dataset.ed)editHist(b.dataset.ed);
+  else if(b.dataset.c)copy(hist.find(h=>h.id==b.dataset.c).r);
   else if(b.dataset.ca)copy(hist.find(h=>h.id==b.dataset.ca).a);
-  else if(b.dataset.d){hist=hist.filter(h=>h.id!=b.dataset.d);sv("lsp_h",hist);renderHist()}};
+  else if(b.dataset.d&&confirm("この履歴を削除しますか？")){hist=hist.filter(h=>h.id!=b.dataset.d);sv("lsp_h",hist);renderHist()}};
+$("#hq").oninput=e=>{hq=e.target.value;hmax=200;renderHist()};
+$("#hseg").onclick=e=>{const b=e.target.closest("button");if(b){hf=b.dataset.f;hmax=200;renderHist()}};
 $("#hclr").onclick=()=>{if(hist.length&&confirm("履歴を全て削除しますか？")){hist=[];sv("lsp_h",hist);renderHist()}};
 
 /* ---------- CSV ---------- */
 const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+const xl=v=>/^\d{11,}$/.test(String(v))?'="'+v+'"':v; // 長い数字列をExcelが指数表記にしない
 const toCsv=rows=>"\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\r\n")+"\r\n";
 function dl(name,csv){const b=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())};
-$("#hcsv").onclick=()=>{if(!hist.length)return toast("履歴がありません");dl("labelscan_"+stamp()+".csv",toCsv([["日時","形式","読取値","Code32(A+9桁)","判定"],...hist.slice().reverse().map(h=>[new Date(h.t).toLocaleString("ja-JP"),h.f,h.r,h.a,h.s])]))};
+$("#hcsv").onclick=()=>{if(!hist.length)return toast("履歴がありません");dl("labelscan_"+stamp()+".csv",toCsv([["日時","形式","読取値","Code32(A+9桁)","判定","備考"],...hist.slice().reverse().map(h=>[new Date(h.t).toLocaleString("ja-JP"),h.f,xl(h.r),h.a,h.s,h.x||""])]))};
 
-/* ---------- check list ---------- */
-function setList(arr){list=[...new Set(arr.map(N).filter(Boolean))];chk=chk.filter(x=>list.includes(x));sv("lsp_l",list);sv("lsp_c",chk);renderCheck()}
-function renderCheck(){const t=list.length,c=chk.length;$("#pt").textContent=c+" / "+t+(t?"（"+Math.round(c/t*100)+"%）":"");$("#pb").style.width=(t?c/t*100:0)+"%";
-  const rest=list.filter(x=>!chk.includes(x));$("#rl").innerHTML=rest.length?rest.map(x=>`<div class="it"><div class="c">${esc(x)}</div></div>`).join(""):`<div class="empty">全て検品済み 🎉</div>`;
-  $("#rem").textContent=$("#rl").style.display==="none"?"未検品を表示（"+rest.length+"）":"未検品を隠す"}
-$("#rem").onclick=()=>{const r=$("#rl");r.style.display=r.style.display==="none"?"block":"none";renderCheck()};
-$("#lset").onclick=()=>{const a=$("#lt").value.split(/\r?\n/).map(s=>s.split(/[,\t;]/)[0].replace(/^"|"$/g,""));setList(a);toast(list.length+"件を登録");$("#lt").value=""};
+/* ---------- マスタ照合 ---------- */
+// マスタ＝品番20桁＋箱数5桁（QRは25桁連結、または「品番,箱数」）。照合先バーコード＝品番。箱数は手入力。
+let pend=null,cf="all";
+const MC=/^[0-9A-Z\-./]{20}$/;
+function parseMasters(text){
+  const ok=[],bad=[];
+  String(text).split(/\r?\n/).forEach(line=>{
+    const L=line.trim();if(!L)return;
+    const p=L.split(/[,\t;]/).map(x=>x.replace(/["\s]/g,""));let c,q;
+    if(p.length>=2){c=N(p[0]);q=p[1]}else{const t=N(p[0]);c=t.slice(0,20);q=t.slice(20)}
+    if(MC.test(c)&&/^\d{1,5}$/.test(q)&&(p.length>=2||q.length===5))ok.push({c,q:parseInt(q,10)});else bad.push(L)});
+  return{ok,bad}}
+function addMasters(a){a.forEach(n=>{const i=mas.findIndex(m=>m.c===n.c);if(i<0)mas.push(n);else{if(mas[i].q!==n.q)delete res[n.c];mas[i].q=n.q}});sv("lsp_ms",mas);sv("lsp_rs",res)}
+function findMaster(raw,a){const r=N(raw);return mas.find(m=>m.c===r||(a&&m.c===a))||mas.find(m=>r.length>20&&r.startsWith(m.c))}
+const stOf=m=>{const r=res[m.c];return r?(r.ok?"ok":"ng"):"todo"};
+function checkScan(text,a){
+  if(!mas.length){fb("info","マスタ未登録：先にマスタQRを読み取ってください");return ""}
+  const m=findMaster(text,a);
+  if(!m){pend=null;openEntry();fb("ng","⚠️ マスタ外（NG）："+(a||text));return "NG"}
+  if(pend&&pend.c===m.c)return;                         // 入力中に同じラベルを再読取しても無視
+  const r=res[m.c];
+  if(r&&r.ok){pend=null;openEntry();fb("dup","🔁 検品済み（重複）："+m.c);return "重複"}
+  pend={c:m.c};openEntry();fb("info","品番一致："+m.c+" → 箱数を入力");return "品番OK"}
+const eq=$("#eq"),eg=()=>Math.min(99999,parseInt(eq.value.replace(/\D/g,""),10)||0);
+function openEntry(){$("#ent").hidden=!pend;if(pend){$("#ec").textContent=pend.c;eq.value="0";$("#panel").scrollTop=0}}
+$$("[data-e]").forEach(b=>b.onclick=()=>{eq.value=Math.max(0,Math.min(99999,eg()+ +b.dataset.e))});
+eq.oninput=()=>{eq.value=eq.value.replace(/\D/g,"")};eq.onfocus=()=>eq.select();
+$("#ecn").onclick=()=>{pend=null;openEntry();fb("info",idle())};
+$("#eok").onclick=()=>{
+  if(!pend)return;const m=mas.find(x=>x.c===pend.c);if(!m){pend=null;openEntry();return}
+  const q=eg(),ok=q===m.q,t=new Date().toISOString();res[m.c]={q,ok,t};sv("lsp_rs",res);
+  logH({id:Date.now(),t,f:"照合",r:m.c,a:"",s:ok?"OK":"箱数NG",q:q,x:"入力 "+q+" / マスタ "+m.q});
+  pend=null;openEntry();renderCheck();
+  if(ok)fb("ok","✅ 照合OK："+m.c+"（箱数 "+q+"）");else fb("ng","⚠️ 箱数NG：入力 "+q+" ≠ マスタ "+m.q)};
+function renderCheck(){
+  const t=mas.length,ok=mas.filter(m=>stOf(m)==="ok").length,ng=mas.filter(m=>stOf(m)==="ng").length;
+  $("#pt").textContent=ok+" / "+t+(t?"（"+Math.round(ok/t*100)+"%）":"")+(ng?" ・NG "+ng:"");$("#pb").style.width=(t?ok/t*100:0)+"%";
+  const rows=mas.filter(m=>cf==="all"||stOf(m)===cf);
+  $("#rl").innerHTML=rows.length?rows.map(m=>{const r=res[m.c],k=stOf(m);
+    return `<div class="it"><div class="m"><div class="c">${esc(m.c)}</div><div class="t">マスタ箱数 <b>${m.q}</b>${r?` ／ 入力 <b>${r.q}</b>`:""}</div></div><span class="tag ${k==="ok"?"ok":k==="ng"?"ng":""}">${k==="ok"?"OK":k==="ng"?"箱数NG":"未検品"}</span><button class="rb" data-me="${esc(m.c)}">✎</button><button class="rb" style="color:var(--ng)" data-md="${esc(m.c)}">✕</button></div>`}).join("")
+    :`<div class="empty">${t?"該当なし":"マスタ未登録：QRコードを読み取ってください"}</div>`;
+  $$("#cseg button").forEach(b=>b.classList.toggle("a",b.dataset.f===cf))}
+$("#cseg").onclick=e=>{const b=e.target.closest("button");if(b){cf=b.dataset.f;renderCheck()}};
+$("#rl").onclick=e=>{const eb=e.target.closest("[data-me]");if(eb)return editMaster(eb.dataset.me);const b=e.target.closest("[data-md]");if(!b)return;const c=b.dataset.md;
+  if(confirm("マスタ「"+c+"」を削除しますか？")){mas=mas.filter(m=>m.c!==c);delete res[c];sv("lsp_ms",mas);sv("lsp_rs",res);if(pend&&pend.c===c){pend=null;openEntry()}renderCheck()}};
+function importText(tx){const r=parseMasters(tx);addMasters(r.ok);renderCheck();toast(r.ok.length+"件を登録"+(r.bad.length?"／"+r.bad.length+"件スキップ（形式不正）":""))}
+$("#lset").onclick=()=>{importText($("#lt").value);$("#lt").value=""};
 $("#lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let tx;
   try{tx=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(_){tx=new TextDecoder("shift_jis").decode(buf)}
-  setList(tx.split(/\r?\n/).map(s=>s.split(/[,\t;]/)[0].replace(/^"|"$/g,"")));toast(list.length+"件を読込");e.target.value=""};
-$("#lclr").onclick=()=>{if(list.length&&confirm("照合リストを削除しますか？")){list=[];chk=[];sv("lsp_l",list);sv("lsp_c",chk);renderCheck()}};
-$("#rchk").onclick=()=>{if(chk.length&&confirm("検品状況をリセットしますか？")){chk=[];sv("lsp_c",chk);renderCheck()}};
+  importText(tx);e.target.value=""};
+$("#lclr").onclick=()=>{if(mas.length&&confirm("マスタデータを全て削除しますか？（検品結果も消えます）")){mas=[];res={};pend=null;sv("lsp_ms",mas);sv("lsp_rs",res);openEntry();renderCheck()}};
+$("#rchk").onclick=()=>{if(Object.keys(res).length&&confirm("検品結果をリセットしますか？")){res={};sv("lsp_rs",res);renderCheck()}};
+$("#rcsv").onclick=()=>{if(!mas.length)return toast("マスタがありません");
+  dl("kenpin_"+stamp()+".csv",toCsv([["品番","マスタ箱数","入力箱数","判定","照合日時"],...mas.map(m=>{const r=res[m.c];return[xl(m.c),m.q,r?r.q:"",r?(r.ok?"OK":"箱数NG"):"未検品",r?new Date(r.t).toLocaleString("ja-JP"):""]})]))};
 
 /* ---------- inventory ---------- */
 const iq=$("#iq"),getQ=()=>Math.max(0,parseInt(iq.value.replace(/\D/g,""),10)||0);
@@ -347,17 +468,110 @@ $("#iadd").onclick=()=>{const name=$("#inm").value.trim(),d=$("#idt").value||tod
   const ex=inv.find(x=>x.n===name&&x.d===d);if(ex)ex.q+=n;else inv.unshift({id:Date.now(),d,n:name,q:n});
   sv("lsp_i",inv);renderInv();$("#inm").value="";iq.value="0";toast("登録しました");beep("ok")};
 function renderInv(){const tq=inv.reduce((a,b)=>a+b.q,0);$("#isum").textContent=inv.length+"品目 / 合計 "+tq;
-  $("#il").innerHTML=inv.length?inv.map(x=>`<div class="it"><div class="m"><div class="c">${esc(x.n)}</div><div class="t">${esc(x.d)}</div></div>
-    <button class="rb" data-m="${x.id}">−</button><b style="min-width:36px;text-align:center;font-size:18px">${x.q}</b><button class="rb" data-p="${x.id}">＋</button><button class="rb" style="color:var(--ng)" data-x="${x.id}">✕</button></div>`).join(""):`<div class="empty">まだデータがありません</div>`}
-$("#il").onclick=e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.m||b.dataset.p||b.dataset.x,x=inv.find(i=>i.id==id);if(!x)return;
+  $("#il").innerHTML=inv.length?inv.map(x=>`<div class="it"><div class="m" data-ed="${x.id}" style="cursor:pointer"><div class="c">${esc(x.n)}</div><div class="t">${esc(x.d)}</div></div>
+    <button class="rb" data-m="${x.id}">−</button><b style="min-width:32px;text-align:center;font-size:18px">${x.q}</b><button class="rb" data-p="${x.id}">＋</button><button class="rb" data-ed="${x.id}">✎</button><button class="rb" style="color:var(--ng)" data-x="${x.id}">✕</button></div>`).join(""):`<div class="empty">まだデータがありません</div>`}
+$("#il").onclick=e=>{const b=e.target.closest("[data-m],[data-p],[data-x],[data-ed]");if(!b)return;const id=b.dataset.m||b.dataset.p||b.dataset.x||b.dataset.ed,x=inv.find(i=>i.id==id);if(!x)return;
+  if(b.dataset.ed)return editInv(x);
   if(b.dataset.m)x.q=Math.max(0,x.q-1);else if(b.dataset.p)x.q++;else if(confirm("「"+x.n+"」を削除しますか？"))inv=inv.filter(i=>i!==x);
   sv("lsp_i",inv);renderInv()};
 $("#iclr").onclick=()=>{if(inv.length&&confirm("棚卸データを全て削除しますか？")){inv=[];sv("lsp_i",inv);renderInv()}};
-const invCsv=()=>toCsv([["実施日","品名","数量"],...inv.slice().reverse().map(x=>[x.d,x.n,x.q])]);
+const invCsv=()=>toCsv([["実施日","品名","数量"],...inv.slice().reverse().map(x=>[x.d,xl(x.n),x.q])]);
 $("#icsv").onclick=()=>{if(!inv.length)return toast("データがありません");dl("inventory_"+stamp()+".csv",invCsv())};
-$("#ishare").onclick=async()=>{if(!inv.length)return toast("データがありません");const fn="inventory_"+stamp()+".csv",file=new File([invCsv()],fn,{type:"text/csv"});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"棚卸データ "+today(),text:"棚卸データ（"+inv.length+"品目）を送付します。"});return}}catch(e){if(e.name==="AbortError")return}
-  const body=inv.slice().reverse().map(x=>x.d+"\t"+x.n+"\t"+x.q).join("\n");location.href="mailto:?subject="+encodeURIComponent("棚卸データ "+today())+"&body="+encodeURIComponent("実施日\t品名\t数量\n"+body)};
+/* ---------- 修正モーダル・設定・メール送付 ---------- */
+const num=v=>Math.min(99999,parseInt(String(v).replace(/\D/g,""),10)||0);
+let mcb=null,mdcb=null;
+function openModal(title,fields,onSave,onDel){
+  $("#mt").textContent=title;
+  $("#mbody").innerHTML=fields.map(f=>`<label>${esc(f.label)}</label>`+(f.type==="sel"
+    ?`<select id="mf_${f.k}">${f.opts.map(o=>`<option value="${esc(o)}"${o===f.value?" selected":""}>${esc(o||"（なし）")}</option>`).join("")}</select>`
+    :`<input id="mf_${f.k}" type="${f.type==="date"?"date":"text"}"${f.type==="num"?' inputmode="numeric" pattern="[0-9]*"':""}${f.ro?" readonly":""} value="${esc(f.value)}">`)).join("");
+  mcb=onSave;mdcb=onDel||null;$("#mdel").hidden=!onDel;$("#mdl").hidden=false}
+const closeModal=()=>{$("#mdl").hidden=true;mcb=mdcb=null};
+$("#mok").onclick=()=>{const v={};$$("#mbody [id^=mf_]").forEach(e=>v[e.id.slice(3)]=e.value);if(mcb&&mcb(v)!==false)closeModal()};
+$("#mcn").onclick=closeModal;
+$("#mdl").addEventListener("click",e=>{if(e.target.id==="mdl")closeModal()});
+$("#mdel").onclick=()=>{if(mdcb&&confirm("削除しますか？")){mdcb();closeModal()}};
+
+function editHist(id){
+  const h=hist.find(x=>x.id==id);if(!h)return;
+  const m=h.f==="照合"?mas.find(x=>x.c===h.r):null;
+  const del=()=>{hist=hist.filter(x=>x!==h);sv("lsp_h",hist);renderHist()};
+  if(m){                                             // 照合結果の履歴 → 入力箱数を修正し、判定を再計算
+    const mq=/入力 (\d+)/.exec(h.x||"");
+    openModal("照合結果を修正",[{k:"c",label:"品番（変更不可）",value:h.r,ro:1},{k:"q",label:"入力箱数（マスタ箱数: "+m.q+"）",type:"num",value:h.q!=null?h.q:(mq?mq[1]:0)}],v=>{
+      const q=num(v.q),ok=q===m.q;h.q=q;h.s=ok?"OK":"箱数NG";h.x="入力 "+q+" / マスタ "+m.q+"（修正）";h.ed=1;
+      if(hist.find(x=>x.f==="照合"&&x.r===h.r)===h){res[h.r]={q,ok,t:h.t};sv("lsp_rs",res)}   // 最新の履歴なら検品結果にも反映
+      sv("lsp_h",hist);renderHist();renderCheck();toast("修正しました")},del);return}
+  const opts=["","OK","NG","箱数NG","重複","品番OK","マスタ","棚卸"];if(!opts.includes(h.s))opts.push(h.s);
+  openModal("履歴を修正",[{k:"r",label:"読取値",value:h.r},{k:"s",label:"判定",type:"sel",opts,value:h.s||""},{k:"x",label:"備考",value:h.x||""}],v=>{
+    if(!v.r.trim()){toast("読取値を入力してください");return false}
+    h.r=v.r.trim();h.s=v.s;h.x=v.x.trim();h.ed=1;if(h.f==="Code39")h.a=toA(h.r);
+    sv("lsp_h",hist);renderHist();toast("修正しました")},del)}
+function editMaster(c){
+  const m=mas.find(x=>x.c===c);if(!m)return;const r=res[c];
+  openModal("マスタ／検品結果を修正",[{k:"c",label:"品番（変更不可）",value:c,ro:1},{k:"mq",label:"マスタ箱数",type:"num",value:m.q},{k:"rq",label:"入力箱数（空欄＝未検品に戻す）",type:"num",value:r?r.q:""}],v=>{
+    const mq=num(v.mq);m.q=mq;let s,x;
+    if(v.rq.trim()===""){delete res[c];s="マスタ";x="マスタ箱数 "+mq+"（修正）／未検品に戻す"}
+    else{const q=num(v.rq),ok=q===mq;res[c]={q,ok,t:new Date().toISOString()};s=ok?"OK":"箱数NG";x="入力 "+q+" / マスタ "+mq+"（手修正）"}
+    sv("lsp_ms",mas);sv("lsp_rs",res);logH({id:Date.now(),t:new Date().toISOString(),f:"修正",r:c,a:"",s,x,ed:1});renderCheck();toast("修正しました")})}
+function editInv(x){
+  openModal("棚卸データを修正",[{k:"d",label:"実施日",type:"date",value:x.d},{k:"n",label:"品名",value:x.n},{k:"q",label:"数量",type:"num",value:x.q}],v=>{
+    if(!v.n.trim()){toast("品名を入力してください");return false}
+    x.d=v.d||x.d;x.n=v.n.trim();x.q=num(v.q);sv("lsp_i",inv);renderInv();toast("修正しました")},
+    ()=>{inv=inv.filter(i=>i!==x);sv("lsp_i",inv);renderInv()})}
+
+// 設定
+let cfg=Object.assign({toR:"",toI:"",who:"",how:"body",lr:"",li:"",aim:"pref"},ld("lsp_cfg",{}));
+const saveCfg=()=>sv("lsp_cfg",cfg),EM=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function parseAddrs(s){const a=String(s).split(/[,;、\s]+/).filter(Boolean);return{ok:a.filter(x=>EM.test(x)),bad:a.filter(x=>!EM.test(x))}}
+function loadForm(){$("#sr").value=cfg.toR;$("#si").value=cfg.toI;$("#sw").value=cfg.who}
+function refreshInfo(){
+  $$("#as button").forEach(b=>b.classList.toggle("a",b.dataset.v===cfg.aim));$("#ab").classList.toggle("on",cfg.aim==="only");
+  $("#ahint").textContent=cfg.aim==="only"?"十字枠内のコードだけを読み取ります。近くにある別のラベルの誤読を防げます。":"十字枠内を最優先で読み取り、見つからなければ周辺・画面全体も読み取ります。";
+  $$("#sh button").forEach(b=>b.classList.toggle("a",b.dataset.v===cfg.how));
+  $("#shint").textContent=cfg.how==="body"?"宛先・件名・結果の一覧（CSV形式）が本文に入った状態でメール画面が開きます。添付はされません。データが非常に多い場合は自動でCSV添付に切り替わります。"
+    :"CSVファイルを添付する共有画面が開きます。メールアプリを選ぶと添付されます。宛先は自動でコピーされるので、宛先欄に貼り付けてください。";
+  $("#rto").textContent=(cfg.toR?"宛先: "+cfg.toR:"宛先が未設定です（⚙設定で登録）")+(cfg.lr?" ／ 最終操作: "+cfg.lr:"");
+  $("#ito").textContent=(cfg.toI?"宛先: "+cfg.toI:"宛先が未設定です（⚙設定で登録）")+(cfg.li?" ／ 最終操作: "+cfg.li:"")}
+const refreshCfg=()=>{loadForm();refreshInfo()};
+$("#ssv").onclick=()=>{const r=parseAddrs($("#sr").value),i=parseAddrs($("#si").value),bad=[...r.bad,...i.bad];
+  if(bad.length)return toast("メールアドレスの形式が正しくありません："+bad[0]);
+  cfg.toR=r.ok.join(",");cfg.toI=i.ok.join(",");cfg.who=$("#sw").value.trim();saveCfg();refreshCfg();toast("設定を保存しました")};
+function setAim(v){cfg.aim=v;saveCfg();refreshInfo()}
+$("#as").onclick=e=>{const b=e.target.closest("button");if(b)setAim(b.dataset.v)};
+$("#ab").onclick=()=>{setAim(cfg.aim==="only"?"pref":"only");toast(cfg.aim==="only"?"🎯 十字枠内のみ読み取り":"🎯 十字優先（周辺も読み取り）")};
+$("#sh").onclick=e=>{const b=e.target.closest("button");if(b){cfg.how=b.dataset.v;saveCfg();refreshInfo()}};
+
+// メール送付
+const csvLine=a=>a.map(v=>{v=String(v==null?"":v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",");
+const hm=()=>{const d=new Date();return pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+function buildMail(kind){
+  const who=cfg.who||"",ts=today()+" "+hm().slice(6);let sub,head,rows,fn,n,xc;
+  if(kind==="res"){
+    const t=mas.length,ok=mas.filter(m=>stOf(m)==="ok").length,ng=mas.filter(m=>stOf(m)==="ng").length,td=t-ok-ng;
+    sub="【照合結果】"+today()+(who?" "+who:"")+"（OK "+ok+" / NG "+ng+" / 未検品 "+td+"）";
+    head=["照合結果","送信日時: "+ts,who?"担当: "+who:"","マスタ "+t+"件 ／ OK "+ok+" ／ 箱数NG "+ng+" ／ 未検品 "+td].filter(Boolean);
+    rows=[["品番","マスタ箱数","入力箱数","判定","照合日時"],...mas.map(m=>{const r=res[m.c];return[m.c,m.q,r?r.q:"",r?(r.ok?"OK":"箱数NG"):"未検品",r?new Date(r.t).toLocaleString("ja-JP"):""]})];
+    fn="kenpin_"+stamp()+".csv";n=t;xc=0}
+  else{
+    const tq=inv.reduce((a,b)=>a+b.q,0);
+    sub="【棚卸データ】"+today()+(who?" "+who:"")+"（"+inv.length+"品目 / 合計 "+tq+"）";
+    head=["棚卸データ","送信日時: "+ts,who?"担当: "+who:"",inv.length+"品目 ／ 合計数量 "+tq].filter(Boolean);
+    rows=[["実施日","品名","数量"],...inv.slice().reverse().map(x=>[x.d,x.n,x.q])];fn="inventory_"+stamp()+".csv";n=inv.length;xc=1}
+  return{sub,head,rows,fn,n,xc,body:head.join("\r\n")+"\r\n\r\n"+rows.map(csvLine).join("\r\n")+"\r\n"}}
+async function sendMail(kind){
+  const to=kind==="res"?cfg.toR:cfg.toI;
+  if(!to){toast("送付先が未設定です。設定画面で登録してください");setTab("set");setTimeout(()=>$(kind==="res"?"#sr":"#si").focus(),150);return}
+  const d=buildMail(kind);if(!d.n)return toast("送付するデータがありません");
+  const url="mailto:"+to+"?subject="+encodeURIComponent(d.sub)+"&body="+encodeURIComponent(d.body),big=url.length>30000;
+  cfg[kind==="res"?"lr":"li"]=hm();saveCfg();refreshInfo();
+  if(cfg.how==="body"&&!big){const a=document.createElement("a");a.href=url;document.body.appendChild(a);a.click();a.remove();return}
+  const file=new File([toCsv(d.rows.map((r,i)=>i?r.map((v,j)=>j===d.xc?xl(v):v):r))],d.fn,{type:"text/csv"});
+  try{navigator.clipboard&&navigator.clipboard.writeText(to.replace(/,/g,", ")).catch(()=>{})}catch(e){}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){toast((big?"データが大きいためCSV添付で共有。":"")+"宛先をコピーしました。メールの宛先欄に貼り付けてください");
+      await navigator.share({files:[file],title:d.sub,text:d.head.join("\n")+"\n宛先: "+to});return}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=url;document.body.appendChild(a);a.click();a.remove()}
+$("#rsend").onclick=()=>sendMail("res");$("#isend").onclick=()=>sendMail("inv");
 
 /* ---------- OCR (1行) ---------- */
 let tessP,worker;
@@ -396,7 +610,7 @@ $("#ocr").onclick=doOcr;$("#shut").onclick=doOcr;
 cam.addEventListener("click",e=>{if(ocrMode&&!e.target.closest(".ctrl,.hud,.shut"))doOcr()});
 
 /* ---------- init ---------- */
-renderHist();renderCheck();renderInv();setTab(tab);
+renderHist();renderCheck();renderInv();refreshCfg();setTab(tab);
 initEngine();startCam();
 </script>
 </body>
