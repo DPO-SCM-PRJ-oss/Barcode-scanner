@@ -125,7 +125,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}
     <section class="pane" id="p-check">
       <div class="card" id="ent" hidden style="border:2px solid var(--ac)">
         <h3>📥 箱数を入力（照合先）</h3>
-        <div class="sm">品番</div><div class="c" id="ec" style="font-weight:800;word-break:break-all;font-size:16px"></div>
+        <div class="sm">品番</div><div class="c" id="ec" style="font-weight:800;word-break:break-all;font-size:16px"></div><div class="sm" id="ei"></div>
         <label>箱数（手入力）</label>
         <div class="qty"><button class="btn" data-e="-1">−1</button><input type="text" id="eq" inputmode="numeric" pattern="[0-9]*" value="0"><button class="btn" data-e="1">+1</button><button class="btn" data-e="10">+10</button></div>
         <div class="row" style="margin-top:10px"><button class="btn p" id="eok" style="flex:1">確定して照合</button><button class="btn" id="ecn">キャンセル</button></div>
@@ -133,21 +133,24 @@ input[type=search]{-webkit-appearance:none;appearance:none}
       <div class="card">
         <div class="row" style="justify-content:space-between"><h3 style="margin:0">進捗</h3><b id="pt">0 / 0</b></div>
         <div class="bar" style="margin-top:8px"><i id="pb"></i></div>
-        <div class="sm">① マスタQRを読取 → ② 照合先バーコードを読取 → ③ 箱数を入力</div>
+        <div class="sm">① 納品書QRを読取 → ② 社内ラベル（Code 39）を読取 → ③ 入荷箱数を入力</div>
+        <div id="dnl" style="margin-top:6px"></div>
         <div class="seg" id="cseg" style="margin-top:10px"><button data-f="all" class="a">全て</button><button data-f="todo">未検品</button><button data-f="ng">NG</button><button data-f="ok">OK</button></div>
         <div id="rl" style="margin-top:8px"></div>
         <div class="row" style="margin-top:10px"><button class="btn s" id="rcsv">結果CSV</button><button class="btn s d" id="rchk">検品結果リセット</button></div>
       </div>
       <div class="card">
-        <h3>マスタデータ登録</h3>
-        <div class="sm">1製品＝QR1枚。カメラでQRをかざすと自動登録されます（品番20桁＋箱数5桁）。</div>
-        <textarea id="lt" placeholder="手入力・貼り付け（1行1製品）&#10;例: 品番20桁＋箱数5桁の25桁連結&#10;または 品番,箱数"></textarea>
-        <div class="row" style="margin-top:8px">
-          <button class="btn p" id="lset">登録</button>
-          <label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--tx)">CSV読込<input type="file" id="lf" accept=".csv,.txt,text/csv,text/plain" hidden></label>
-          <button class="btn d" id="lclr">マスタ全削除</button>
-        </div>
-        <div class="sm" style="margin-top:6px">形式：25桁連結（品番20桁＋箱数5桁）、または「品番,箱数」。照合先のバーコードは品番で突き合わせ、箱数は手入力と比較します。</div>
+        <h3>✍ 納品書を手入力（QRが読めないとき）</h3>
+        <div class="sm">納品書の記載どおりに、部番と箱数を1行ずつ追加します。同じ部番は合算されます。あとからQRが読めたら、QRの内容に差し替えできます。</div>
+        <label>納品書No</label><input type="text" id="mdn" autocapitalize="characters" autocomplete="off" placeholder="例: 2612000010">
+        <label>部番（納品書の記載。ラベルと同じ並び）</label><input type="text" id="mpn" autocapitalize="characters" autocomplete="off" autocorrect="off" placeholder="例: 7393B6RA0A0000Z">
+        <label>箱数</label><input type="text" id="mbx" inputmode="numeric" pattern="[0-9]*" placeholder="例: 4">
+        <div class="row"><div style="flex:1;min-width:120px"><label>納入数（任意）</label><input type="text" id="mqy" inputmode="numeric" pattern="[0-9]*"></div><div style="flex:1;min-width:120px"><label>オーダー№（任意）</label><input type="text" id="mod" autocapitalize="characters" autocomplete="off"></div></div>
+        <button class="btn p" id="madd" style="width:100%;margin-top:12px">明細を追加</button>
+        <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+        <label>QR文字列の貼り付け（QRの中身が文字で分かる場合）</label>
+        <textarea id="mqt" placeholder="V=2;DN=…;ITEMS=…"></textarea>
+        <button class="btn" id="mqb" style="width:100%;margin-top:8px">QR文字列を読み込む</button>
       </div>
           <div class="card" style="border:2px solid var(--ac)">
         <button class="btn p" id="rsend" style="width:100%;min-height:52px;font-size:16px">📧 照合結果をメール送付</button>
@@ -246,6 +249,10 @@ let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("s"
 /* ---------- state ---------- */
 let hist=ld("lsp_h",[]),mas=ld("lsp_ms",[]),res=ld("lsp_rs",{}),inv=ld("lsp_i",[]);
 let tab=ld("lsp_t","scan"),sound=ld("lsp_s",true),theme=ld("lsp_th",null);
+let dns=ld("lsp_dn",{}),dlgLock=false;   // dns=読込済み納品書ヘッダ / dlgLock=確認ダイアログ中はスキャン無視
+
+// 旧形式（納品書QR以外）で登録されていたマスタは廃止：残っていれば起動時に除去
+if(mas.some(m=>!m.dn)){mas=mas.filter(m=>m.dn);Object.keys(res).forEach(k=>{if(!mas.some(m=>m.c===k))delete res[k]});sv("lsp_ms",mas);sv("lsp_rs",res)}
 
 /* ---------- theme ---------- */
 function applyTheme(){const t=theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==="dark"?"#0b1220":"#f2f4f8"}
@@ -367,15 +374,15 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)return;fram
 
 /* ---------- scan handling ---------- */
 function onScan(text,fmt){
+  if(dlgLock)return;
   const now=Date.now();if(text===lastCode&&now-lastT<2200){lastT=now;return}
   lastCode=text;lastT=now;
   {const a=$("#aim");a.classList.add("hit");setTimeout(()=>a.classList.remove("hit"),500)}
   const a=fmt==="Code39"?toA(text):"";let st="",type="info",msg=text;
   if(tab==="check"){
     if(fmt==="QR"){                       // QR = マスタ（照合元）
-      const r=parseMasters(text);
-      if(r.ok.length){addMasters(r.ok);st="マスタ";const m=r.ok[r.ok.length-1];fb("ok","📥 マスタ登録："+m.c+"（箱数 "+m.q+"）計"+mas.length+"製品")}
-      else{st="形式不正";fb("ng","⚠️ マスタ形式不正（読取"+String(text).trim().length+"文字／品番20桁＋箱数5桁）")}
+      const dd=parseDelivery(text);
+      if(dd){handleDelivery(dd,text);st=undefined}else{st="形式不正";fb("ng","⚠️ 納品書QR（V=2）ではありません")}
     }else st=checkScan(text,a);           // バーコード = 照合先
     renderCheck();
   }else if(tab==="inv"){
@@ -393,9 +400,9 @@ $$("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 /* ---------- history ---------- */
 function copy(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).then(()=>toast("コピー: "+s),()=>fcopy(s));fcopy(s)}
 function fcopy(s){const t=document.createElement("textarea");t.value=s;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("コピー: "+s)}catch(e){toast("コピー失敗")}t.remove()}
-const tagCls=s=>({"OK":"ok","マスタ":"ok","品番OK":"ok","NG":"ng","箱数NG":"ng","形式不正":"ng","重複":"dup"}[s]||"");
+const tagCls=s=>({"OK":"ok","マスタ":"ok","納品書":"ok","品番OK":"ok","NG":"ng","箱数NG":"ng","形式不正":"ng","重複":"dup"}[s]||"");
 let hf="all",hq="",hmax=200;
-const HC=["OK","NG","箱数NG","重複","品番OK","マスタ","形式不正"];
+const HC=["OK","NG","箱数NG","重複","品番OK","マスタ","納品書","形式不正"];
 const hCat=h=>h.s==="棚卸"?"inv":HC.includes(h.s)?"chk":"scan";
 function hFilt(){const q=N(hq);return hist.filter(h=>(hf==="all"||hCat(h)===hf)&&(!q||N([h.r,h.a||"",h.x||"",h.s||"",h.f].join(" ")).includes(q)))}
 function renderHist(){
@@ -427,57 +434,114 @@ $("#hcsv").onclick=()=>{if(!hist.length)return toast("履歴がありません")
 /* ---------- マスタ照合 ---------- */
 // マスタ＝品番20桁＋箱数5桁（QRは25桁連結、または「品番,箱数」）。照合先バーコード＝品番。箱数は手入力。
 let pend=null,cf="all";
-const MC=/^[0-9A-Z\-./]{20}$/;
-function parseMasters(text){
-  const ok=[],bad=[];
-  String(text).split(/\r?\n/).forEach(line=>{
-    const L=line.trim();if(!L)return;
-    const p=L.split(/[,\t;]/).map(x=>x.replace(/["\s]/g,""));let c,q;
-    if(p.length>=2){c=N(p[0]);q=p[1]}else{const t=N(p[0]);c=t.slice(0,20);q=t.slice(20)}
-    if(MC.test(c)&&/^\d{1,5}$/.test(q)&&(p.length>=2||q.length===5))ok.push({c,q:parseInt(q,10)});else bad.push(L)});
-  return{ok,bad}}
-function addMasters(a){a.forEach(n=>{const i=mas.findIndex(m=>m.c===n.c);if(i<0)mas.push(n);else{if(mas[i].q!==n.q)delete res[n.c];mas[i].q=n.q}});sv("lsp_ms",mas);sv("lsp_rs",res)}
-function findMaster(raw,a){const r=N(raw);return mas.find(m=>m.c===r||(a&&m.c===a))||mas.find(m=>r.length>20&&r.startsWith(m.c))}
+/* --- 納品書QR（V=2;DN=…;TOT=…;BOX=…;ITEMS=部番|オーダー№|納入数|収容数|箱数/…）。マスタは納品書QRからのみ登録 --- */
+const nk=s=>N(s==null?"":s).replace(/[\s*\-./_]/g,"");   // 社内ラベル(Code39・空白あり16桁)と部番の突き合わせ用：空白・*・記号を除去して大文字化
+const fmtD=s=>/^\d{8}$/.test(s||"")?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6):(s||"");
+function parseDelivery(text){
+  const t=String(text).trim();if(!/^(V=\d+;)?DN=/i.test(t))return null;
+  const kv={};t.split(";").forEach(x=>{const i=x.indexOf("=");if(i>0)kv[x.slice(0,i).trim().toUpperCase()]=x.slice(i+1).trim()});
+  const ver=parseInt(kv.V,10)||1,items=[],bad=[],dg=x=>/^\d+$/.test((x||"").trim());
+  (kv.ITEMS||"").split("/").forEach(x=>{if(!x)return;const p=x.split("|"),pn=N(p[0]||"");
+    if(!pn||!dg(p[2])||!dg(p[3])||!dg(p[4]))return bad.push(x);
+    items.push({pn,od:(p[1]||"").trim(),qty:+p[2],cap:+p[3],bx:+p[4]})});
+  return{ver,dn:kv.DN||"",dlv:kv.DLV||"",iss:kv.ISS||"",rev:parseInt(kv.REV,10)||0,place:kv.PLACE||"",tot:kv.TOT==null?null:+kv.TOT,box:kv.BOX==null?null:+kv.BOX,items,bad}}
+function dropDn(dn){const ks=mas.filter(m=>m.dn===dn).map(m=>m.c);mas=mas.filter(m=>m.dn!==dn);ks.forEach(c=>delete res[c]);delete dns[dn];
+  sv("lsp_ms",mas);sv("lsp_rs",res);sv("lsp_dn",dns);if(pend&&ks.includes(pend.c)){pend=null;openEntry()}}
+function putDn(d){
+  dns[d.dn]={dn:d.dn,dlv:d.dlv,iss:d.iss,rev:d.rev,place:d.place,tot:d.tot,at:new Date().toISOString()};
+  // オーダー№は照合に使わない：同じ納品書内の同一部番は1行に合算（納入数・箱数を合計。オーダー№は参考表示のみ）
+  const g=new Map();
+  d.items.forEach(x=>{let a=g.get(x.pn);if(!a){a={pn:x.pn,qty:0,q:0,cap:x.cap,ods:[]};g.set(x.pn,a)}
+    a.qty+=x.qty;a.q+=x.bx;if(a.cap!==x.cap)a.cap=null;if(x.od&&!a.ods.includes(x.od))a.ods.push(x.od)});
+  g.forEach(a=>{const c=mas.some(m=>m.c===a.pn)?a.pn+"@"+d.dn:a.pn;   // 別の納品書に同じ部番があるときだけキーに納品書Noを付ける
+    mas.push({c,pn:a.pn,od:a.ods.join(" / "),qty:a.qty,cap:a.cap,q:a.q,dn:d.dn})});
+  sv("lsp_ms",mas);sv("lsp_dn",dns)}
+function handleDelivery(d,text){
+  const sum=d.items.reduce((a,b)=>a+b.qty,0),hasT=d.tot!=null&&!isNaN(d.tot),sumB=d.items.reduce((a,b)=>a+(b.bx||0),0),hasB=d.box!=null&&!isNaN(d.box)&&d.items.every(x=>x.bx!=null);
+  const log=(s,x)=>logH({id:Date.now(),t:new Date().toISOString(),f:"QR",r:text,a:"",s,x:x||""});
+  if(d.ver<2){fb("ng","⚠️ 納品書QRはV=2形式のみ対応です");log("形式不正","V="+d.ver);return}
+  if(!d.dn||!d.items.length||d.bad.length||(hasT&&d.tot!==sum)||(hasB&&d.box!==sumB)){
+    fb("ng","⚠️ 納品書QR不正（明細"+d.items.length+"件／数量計"+sum+(hasT&&d.tot!==sum?" ≠ TOT "+d.tot:"")+(hasB&&d.box!==sumB?"／箱数計"+sumB+" ≠ BOX "+d.box:"")+(d.bad.length?"／解析不可"+d.bad.length+"件":"")+"）");log("形式不正","納品書QR不正");return}
+  const ex=dns[d.dn];
+  if(ex&&!ex.man&&d.rev<ex.rev){fb("ng","⚠️ 古い版です：DN "+d.dn+"（読込済み 版"+ex.rev+" ／ 今回 版"+d.rev+"）");log("NG","古い版 DN "+d.dn);return}
+  if(ex&&!ex.man&&d.rev===ex.rev){fb("dup","🔁 納品書は読込済み：DN "+d.dn+"（版"+d.rev+"）");log("重複","DN "+d.dn+" 版"+d.rev);return}
+  const run=()=>{if(ex)dropDn(d.dn);putDn(d);renderCheck();fb("ok","📥 納品書 "+d.dn+"（版"+d.rev+"）"+d.items.length+"明細");log("納品書","DN "+d.dn+" 版"+d.rev+" 明細"+d.items.length+" 数量計"+sum+" 箱計"+sumB)};
+  if(ex){dlgLock=true;fb("dup",ex.man?"手入力で登録済み：DN "+d.dn:"版数が上がっています：DN "+d.dn);
+    ask(ex.man?"DN "+d.dn+" は手入力で登録済みです。QRの内容に差し替えると、この納品書の検品結果は消えます。":"DN "+d.dn+" は版"+ex.rev+"→版"+d.rev+"に再発行されています。差し替えると、この納品書の検品結果は消えます。","差し替える").then(y=>{dlgLock=false;lastCode="";if(y)run()})}
+  else run()}
+// 社内ラベル(Code39)は部番のみ。オーダー№は照合に使わず、空白・*・記号を除いた部番の一致で明細を特定する
+function findMaster(raw){const k=nk(raw);if(!k)return null;
+  const hits=mas.filter(m=>nk(m.pn||m.c)===k||(m.lb&&nk(m.lb)===k));
+  if(!hits.length)return null;
+  return hits.find(m=>!res[m.c])||hits.find(m=>!res[m.c].ok)||hits[0]}   // 別の納品書に同じ部番があるときは未検品の納品書から順に
 const stOf=m=>{const r=res[m.c];return r?(r.ok?"ok":"ng"):"todo"};
 function checkScan(text,a){
-  if(!mas.length){fb("info","マスタ未登録：先にマスタQRを読み取ってください");return ""}
+  if(!mas.length){fb("info","納品書未登録：先に納品書QRを読み取ってください");return ""}
   const m=findMaster(text,a);
-  if(!m){pend=null;openEntry();fb("ng","⚠️ マスタ外（NG）："+(a||text));return "NG"}
+  if(!m){pend=null;openEntry();fb("ng","⚠️ 納品書にない部番（NG）："+(a||text));return "NG"}
   if(pend&&pend.c===m.c)return;                         // 入力中に同じラベルを再読取しても無視
   const r=res[m.c];
-  if(r&&r.ok){pend=null;openEntry();fb("dup","🔁 検品済み（重複）："+m.c);return "重複"}
-  pend={c:m.c};openEntry();fb("info","品番一致："+m.c+" → 箱数を入力");return "品番OK"}
+  if(r&&r.ok){pend=null;openEntry();fb("dup","🔁 検品済み（重複）："+(m.pn||m.c));return "重複"}
+  pend={c:m.c};openEntry();fb("info","品番一致："+(m.pn||m.c)+" → 入荷箱数を入力");return "品番OK"}
 const eq=$("#eq"),eg=()=>Math.min(99999,parseInt(eq.value.replace(/\D/g,""),10)||0);
-function openEntry(){$("#ent").hidden=!pend;if(pend){$("#ec").textContent=pend.c;eq.value="0";$("#panel").scrollTop=0}}
+function openEntry(){$("#ent").hidden=!pend;
+  if(pend){const m=mas.find(x=>x.c===pend.c)||{};$("#ec").textContent=m.pn||pend.c;
+    $("#ei").textContent=[m.dn?"納品書 "+m.dn:"",m.od?"オーダー№ "+m.od:""].filter(Boolean).join(" ／ ");
+    eq.value="0";$("#panel").scrollTop=0}}
 $$("[data-e]").forEach(b=>b.onclick=()=>{eq.value=Math.max(0,Math.min(99999,eg()+ +b.dataset.e))});
 eq.oninput=()=>{eq.value=eq.value.replace(/\D/g,"")};eq.onfocus=()=>eq.select();
 $("#ecn").onclick=()=>{pend=null;openEntry();fb("info",idle())};
 $("#eok").onclick=()=>{
   if(!pend)return;const m=mas.find(x=>x.c===pend.c);if(!m){pend=null;openEntry();return}
-  const q=eg(),ok=q===m.q,t=new Date().toISOString();res[m.c]={q,ok,t};sv("lsp_rs",res);
-  logH({id:Date.now(),t,f:"照合",r:m.c,a:"",s:ok?"OK":"箱数NG",q:q,x:"入力 "+q+" / マスタ "+m.q});
+  const q=eg();
+  const ok=q===m.q,t=new Date().toISOString(),nm=m.pn||m.c;res[m.c]={q,ok,t};sv("lsp_rs",res);
+  logH({id:Date.now(),t,f:"照合",r:m.c,a:"",s:ok?"OK":"箱数NG",q:q,x:"入力 "+q+" / マスタ "+m.q+(m.dn?" ／DN "+m.dn:"")});
   pend=null;openEntry();renderCheck();
-  if(ok)fb("ok","✅ 照合OK："+m.c+"（箱数 "+q+"）");else fb("ng","⚠️ 箱数NG：入力 "+q+" ≠ マスタ "+m.q)};
+  if(ok)fb("ok","✅ 照合OK："+nm+"（箱数 "+q+"）");else fb("ng","⚠️ 箱数NG：入力 "+q+" ≠ 期待 "+m.q)};
+function renderDn(){
+  const L=Object.values(dns).map(d=>({d,n:mas.filter(m=>m.dn===d.dn).length})).filter(x=>x.n);
+  $("#dnl").innerHTML=L.map(({d,n})=>`<div class="it"><div class="m"><div class="c" style="font-size:14px">${esc(d.dn)}<span class="tag" style="margin-left:6px">${d.man?"手入力":"版"+d.rev}</span></div><div class="t">納入日 ${esc(fmtD(d.dlv))} ／ ${n}明細</div></div><button class="rb" style="color:var(--ng)" data-dd="${esc(d.dn)}">✕</button></div>`).join("");}
+$("#dnl").onclick=e=>{const b=e.target.closest("[data-dd]");if(!b)return;const dn=b.dataset.dd;
+  ask("納品書 "+dn+" の明細と検品結果を削除しますか？").then(ok=>{if(ok){dropDn(dn);renderCheck()}})};
 function renderCheck(){
   const t=mas.length,ok=mas.filter(m=>stOf(m)==="ok").length,ng=mas.filter(m=>stOf(m)==="ng").length;
   $("#pt").textContent=ok+" / "+t+(t?"（"+Math.round(ok/t*100)+"%）":"")+(ng?" ・NG "+ng:"");$("#pb").style.width=(t?ok/t*100:0)+"%";
+  renderDn();
   const rows=mas.filter(m=>cf==="all"||stOf(m)===cf);
   $("#rl").innerHTML=rows.length?rows.map(m=>{const r=res[m.c],k=stOf(m);
-    return `<div class="it"><div class="m"><div class="c">${esc(m.c)}</div><div class="t">マスタ箱数 <b>${m.q}</b>${r?` ／ 入力 <b>${r.q}</b>`:""}</div></div><span class="tag ${k==="ok"?"ok":k==="ng"?"ng":""}">${k==="ok"?"OK":k==="ng"?"箱数NG":"未検品"}</span><button class="rb" data-me="${esc(m.c)}">✎</button><button class="rb" style="color:var(--ng)" data-md="${esc(m.c)}">✕</button></div>`}).join("")
-    :`<div class="empty">${t?"該当なし":"マスタ未登録：QRコードを読み取ってください"}</div>`;
+    const info=[m.dn?"DN "+m.dn:"",m.od?"オーダー№ "+m.od:""].filter(Boolean).join(" ／ ");
+    // 期待箱数・納入数は入力確定まで非表示（目視で数字を合わせる誤検品を防ぐ）
+    const sub=r?(m.qty!=null?"納入数 <b>"+m.qty+"</b>"+(m.cap?"（収容数 "+m.cap+"）":"")+" ／ ":"")+"期待箱数 <b>"+(m.q==null?"未登録":m.q)+"</b> ／ 入力 <b>"+r.q+"</b>":"箱数は入力後に表示";
+    return `<div class="it"><div class="m"><div class="c">${esc(m.pn||m.c)}</div>${info?`<div class="t">${esc(info)}</div>`:""}<div class="t">${sub}</div></div><span class="tag ${k==="ok"?"ok":k==="ng"?"ng":""}">${k==="ok"?"OK":k==="ng"?"箱数NG":"未検品"}</span><button class="rb" data-me="${esc(m.c)}">✎</button><button class="rb" style="color:var(--ng)" data-md="${esc(m.c)}">✕</button></div>`}).join("")
+    :`<div class="empty">${t?"該当なし":"納品書QRを読み取ってください"}</div>`;
   $$("#cseg button").forEach(b=>b.classList.toggle("a",b.dataset.f===cf))}
 $("#cseg").onclick=e=>{const b=e.target.closest("button");if(b){cf=b.dataset.f;renderCheck()}};
 $("#rl").onclick=e=>{const eb=e.target.closest("[data-me]");if(eb)return editMaster(eb.dataset.me);const b=e.target.closest("[data-md]");if(!b)return;const c=b.dataset.md;
   ask("マスタ「"+c+"」を削除しますか？").then(ok=>{if(ok){mas=mas.filter(m=>m.c!==c);delete res[c];sv("lsp_ms",mas);sv("lsp_rs",res);if(pend&&pend.c===c){pend=null;openEntry()}renderCheck()}})};
-function importText(tx){const r=parseMasters(tx);addMasters(r.ok);renderCheck();toast(r.ok.length+"件を登録"+(r.bad.length?"／"+r.bad.length+"件スキップ（形式不正）":""))}
-$("#lset").onclick=()=>{importText($("#lt").value);$("#lt").value=""};
-$("#lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let tx;
-  try{tx=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(_){tx=new TextDecoder("shift_jis").decode(buf)}
-  importText(tx);e.target.value=""};
-$("#lclr").onclick=async()=>{if(mas.length&&await ask("マスタデータを全て削除しますか？（検品結果も消えます）","全て削除")){mas=[];res={};pend=null;sv("lsp_ms",mas);sv("lsp_rs",res);openEntry();renderCheck()}};
+/* ---------- 納品書の手入力（QRが読めないとき） ---------- */
+$("#mdn").value="MAN"+today().replace(/-/g,"").slice(2);
+$("#mbx").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"")};$("#mqy").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"")};
+$("#madd").onclick=()=>{
+  const dn=$("#mdn").value.trim().toUpperCase().replace(/\s/g,""),pn=N($("#mpn").value).replace(/\s+/g,""),bx=parseInt($("#mbx").value,10)||0,
+    qty=$("#mqy").value.trim()===""?null:parseInt($("#mqy").value,10),od=$("#mod").value.trim().toUpperCase();
+  if(!dn)return toast("納品書Noを入力してください");if(!pn)return toast("部番を入力してください");if(bx<=0)return toast("箱数を入力してください");
+  const d=dns[dn];if(d&&!d.man)return toast("DN "+dn+" はQRで読込済みのため手入力で追加できません");
+  if(!d){dns[dn]={dn,dlv:"",iss:"",rev:0,place:"",tot:null,man:1,at:new Date().toISOString()};sv("lsp_dn",dns)}
+  let m=mas.find(x=>x.dn===dn&&(x.pn||x.c)===pn);
+  if(m){m.q+=bx;if(qty!=null)m.qty=(m.qty||0)+qty;if(od&&!(m.od||"").split(" / ").includes(od))m.od=m.od?m.od+" / "+od:od;delete res[m.c]}   // 追加で期待箱数が変わるので、その部番の検品結果は未検品に戻す
+  else{const c=mas.some(x=>x.c===pn)?pn+"@"+dn:pn;mas.push({c,pn,od,qty,cap:null,q:bx,dn})}
+  sv("lsp_ms",mas);sv("lsp_rs",res);
+  logH({id:Date.now(),t:new Date().toISOString(),f:"手入力",r:pn,a:"",s:"納品書",x:"DN "+dn+" 箱数 "+bx+(m?"（合算）":"")});
+  $("#mpn").value=$("#mbx").value=$("#mqy").value=$("#mod").value="";renderCheck();beep("ok");toast("追加しました："+pn+"（"+bx+"箱）");$("#mpn").focus()};
+$("#mqb").onclick=()=>{const t=$("#mqt").value.trim(),d=parseDelivery(t);
+  if(!d)return toast("納品書QRの文字列ではありません（V=2;DN=… の形式）");handleDelivery(d,t);$("#mqt").value=""};
+
 $("#rchk").onclick=async()=>{if(Object.keys(res).length&&await ask("検品結果をリセットしますか？","リセット")){res={};sv("lsp_rs",res);renderCheck()}};
-$("#rcsv").onclick=()=>{if(!mas.length)return toast("マスタがありません");
-  dl("kenpin_"+stamp()+".csv",toCsv([["品番","マスタ箱数","入力箱数","判定","照合日時"],...mas.map(m=>{const r=res[m.c];return[xl(m.c),m.q,r?r.q:"",r?(r.ok?"OK":"箱数NG"):"未検品",r?new Date(r.t).toLocaleString("ja-JP"):""]})]))};
+// 照合結果の行（CSV・メール共通）。納品書以外（従来形式マスタ）の行は納品書系の列が空欄
+function resRows(x){return[["納品書No","版数","納入日","品番","オーダー№","納品書数量","収容数","マスタ箱数","入力箱数","判定","照合日時"],
+  ...mas.map(m=>{const r=res[m.c],d=dns[m.dn]||{},pn=m.pn||m.c;
+    return[m.dn||"",m.dn?d.rev:"",m.dn?fmtD(d.dlv):"",x?xl(pn):pn,m.od||"",m.qty==null?"":m.qty,m.cap==null?"":m.cap,m.q==null?"":m.q,r?r.q:"",r?(r.ok?"OK":"箱数NG"):"未検品",r?new Date(r.t).toLocaleString("ja-JP"):""]})]}
+$("#rcsv").onclick=()=>{if(!mas.length)return toast("マスタがありません");dl("kenpin_"+stamp()+".csv",toCsv(resRows(true)))};
 
 /* ---------- inventory ---------- */
 const iq=$("#iq"),getQ=()=>Math.max(0,parseInt(iq.value.replace(/\D/g,""),10)||0);
@@ -525,17 +589,22 @@ function editHist(id){
       const q=num(v.q),ok=q===m.q;h.q=q;h.s=ok?"OK":"箱数NG";h.x="入力 "+q+" / マスタ "+m.q+"（修正）";h.ed=1;
       if(hist.find(x=>x.f==="照合"&&x.r===h.r)===h){res[h.r]={q,ok,t:h.t};sv("lsp_rs",res)}   // 最新の履歴なら検品結果にも反映
       sv("lsp_h",hist);renderHist();renderCheck();toast("修正しました")},del);return}
-  const opts=["","OK","NG","箱数NG","重複","品番OK","マスタ","棚卸"];if(!opts.includes(h.s))opts.push(h.s);
+  const opts=["","OK","NG","箱数NG","重複","品番OK","マスタ","納品書","棚卸"];if(!opts.includes(h.s))opts.push(h.s);
   openModal("履歴を修正",[{k:"r",label:"読取値",value:h.r},{k:"s",label:"判定",type:"sel",opts,value:h.s||""},{k:"x",label:"備考",value:h.x||""}],v=>{
     if(!v.r.trim()){toast("読取値を入力してください");return false}
     h.r=v.r.trim();h.s=v.s;h.x=v.x.trim();h.ed=1;if(h.f==="Code39")h.a=toA(h.r);
     sv("lsp_h",hist);renderHist();toast("修正しました")},del)}
 function editMaster(c){
   const m=mas.find(x=>x.c===c);if(!m)return;const r=res[c];
-  openModal("マスタ／検品結果を修正",[{k:"c",label:"品番（変更不可）",value:c,ro:1},{k:"mq",label:"マスタ箱数",type:"num",value:m.q},{k:"rq",label:"入力箱数（空欄＝未検品に戻す）",type:"num",value:r?r.q:""}],v=>{
-    const mq=num(v.mq);m.q=mq;let s,x;
-    if(v.rq.trim()===""){delete res[c];s="マスタ";x="マスタ箱数 "+mq+"（修正）／未検品に戻す"}
-    else{const q=num(v.rq),ok=q===mq;res[c]={q,ok,t:new Date().toISOString()};s=ok?"OK":"箱数NG";x="入力 "+q+" / マスタ "+mq+"（手修正）"}
+  openModal("マスタ／検品結果を修正",[{k:"c",label:"品番（変更不可）",value:m.pn||c,ro:1},
+    {k:"lb",label:"社内ラベル部番（16桁・空白可。ラベルが品番と異なる場合のみ登録）",value:m.lb||""},
+    {k:"mq",label:"期待箱数（マスタ箱数）",type:"num",value:m.q==null?"":m.q},
+    {k:"rq",label:"入力箱数（空欄＝未検品に戻す）",type:"num",value:r?r.q:""}],v=>{
+    const mqs=v.mq.trim(),mq=mqs===""?null:num(mqs);let s,x;
+    if(v.rq.trim()===""){delete res[c];s="マスタ";x="マスタ箱数 "+(mq==null?"未登録":mq)+"（修正）／未検品に戻す"}
+    else{if(mq==null){toast("期待箱数を入力してください");return false}
+      const q=num(v.rq),ok=q===mq;res[c]={q,ok,t:new Date().toISOString()};s=ok?"OK":"箱数NG";x="入力 "+q+" / マスタ "+mq+"（手修正）"}
+    m.q=mq;m.lb=v.lb.trim();
     sv("lsp_ms",mas);sv("lsp_rs",res);logH({id:Date.now(),t:new Date().toISOString(),f:"修正",r:c,a:"",s,x,ed:1});renderCheck();toast("修正しました")})}
 function editInv(x){
   openModal("棚卸データを修正",[{k:"d",label:"実施日",type:"date",value:x.d},{k:"n",label:"品名",value:x.n},{k:"q",label:"数量",type:"num",value:x.q}],v=>{
@@ -573,9 +642,8 @@ function buildMail(kind){
   if(kind==="res"){
     const t=mas.length,ok=mas.filter(m=>stOf(m)==="ok").length,ng=mas.filter(m=>stOf(m)==="ng").length,td=t-ok-ng;
     sub="【照合結果】"+today()+(who?" "+who:"")+"（OK "+ok+" / NG "+ng+" / 未検品 "+td+"）";
-    head=["照合結果","送信日時: "+ts,who?"担当: "+who:"","マスタ "+t+"件 ／ OK "+ok+" ／ 箱数NG "+ng+" ／ 未検品 "+td].filter(Boolean);
-    rows=[["品番","マスタ箱数","入力箱数","判定","照合日時"],...mas.map(m=>{const r=res[m.c];return[m.c,m.q,r?r.q:"",r?(r.ok?"OK":"箱数NG"):"未検品",r?new Date(r.t).toLocaleString("ja-JP"):""]})];
-    fn="kenpin_"+stamp()+".csv";n=t;xc=0}
+    head=["照合結果","送信日時: "+ts,Object.keys(dns).length?"納品書: "+Object.keys(dns).join(" "):"",who?"担当: "+who:"","マスタ "+t+"件 ／ OK "+ok+" ／ 箱数NG "+ng+" ／ 未検品 "+td].filter(Boolean);
+    rows=resRows(false);fn="kenpin_"+stamp()+".csv";n=t;xc=3}
   else{
     const tq=inv.reduce((a,b)=>a+b.q,0);
     sub="【棚卸データ】"+today()+(who?" "+who:"")+"（"+inv.length+"品目 / 合計 "+tq+"）";
