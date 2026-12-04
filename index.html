@@ -424,9 +424,9 @@ $("#hseg").onclick=e=>{const b=e.target.closest("button");if(b){hf=b.dataset.f;h
 $("#hclr").onclick=async()=>{if(hist.length&&await ask("履歴を全て削除しますか？","全て削除")){hist=[];hmax=200;sv("lsp_h",hist);renderHist()}};
 
 /* ---------- CSV ---------- */
-const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+const q=s=>'"'+String(s??"").replace(/[\r\n]+/g," ").replace(/"/g,'""')+'"';
 const xl=v=>/^\d{11,}$/.test(String(v))?'="'+v+'"':v; // 長い数字列をExcelが指数表記にしない
-const toCsv=rows=>"\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\r\n")+"\r\n";
+const toCsv=rows=>"\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\n")+"\n";
 function dl(name,csv){const b=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())};
 $("#hcsv").onclick=()=>{if(!hist.length)return toast("履歴がありません");dl("labelscan_"+stamp()+".csv",toCsv([["日時","形式","読取値","Code32(A+9桁)","判定","備考"],...hist.slice().reverse().map(h=>[new Date(h.t).toLocaleString("ja-JP"),h.f,xl(h.r),h.a,h.s,h.x||""])]))};
@@ -447,28 +447,42 @@ function parseDelivery(text){
   return{ver,dn:kv.DN||"",dlv:kv.DLV||"",iss:kv.ISS||"",rev:parseInt(kv.REV,10)||0,place:kv.PLACE||"",tot:kv.TOT==null?null:+kv.TOT,box:kv.BOX==null?null:+kv.BOX,items,bad}}
 function dropDn(dn){const ks=mas.filter(m=>m.dn===dn).map(m=>m.c);mas=mas.filter(m=>m.dn!==dn);ks.forEach(c=>delete res[c]);delete dns[dn];
   sv("lsp_ms",mas);sv("lsp_rs",res);sv("lsp_dn",dns);if(pend&&ks.includes(pend.c)){pend=null;openEntry()}}
-function putDn(d){
-  dns[d.dn]={dn:d.dn,dlv:d.dlv,iss:d.iss,rev:d.rev,place:d.place,tot:d.tot,at:new Date().toISOString()};
-  // オーダー№は照合に使わない：同じ納品書内の同一部番は1行に合算（納入数・箱数を合計。オーダー№は参考表示のみ）
-  const g=new Map();
-  d.items.forEach(x=>{let a=g.get(x.pn);if(!a){a={pn:x.pn,qty:0,q:0,cap:x.cap,ods:[]};g.set(x.pn,a)}
-    a.qty+=x.qty;a.q+=x.bx;if(a.cap!==x.cap)a.cap=null;if(x.od&&!a.ods.includes(x.od))a.ods.push(x.od)});
-  g.forEach(a=>{const c=mas.some(m=>m.c===a.pn)?a.pn+"@"+d.dn:a.pn;   // 別の納品書に同じ部番があるときだけキーに納品書Noを付ける
-    mas.push({c,pn:a.pn,od:a.ods.join(" / "),qty:a.qty,cap:a.cap,q:a.q,dn:d.dn})});
-  sv("lsp_ms",mas);sv("lsp_dn",dns)}
+const hs=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)};
+// 明細の取り込み：同じ納品書内の同一部番は1行に合算（オーダー№は照合に使わず参考表示のみ）。追加で期待箱数が変わる行は未検品に戻す
+function putItems(dn,items){
+  items.forEach(x=>{const m=mas.find(z=>z.dn===dn&&z.pn===x.pn);
+    if(m){m.qty+=x.qty;m.q+=x.bx;if(m.cap!==x.cap)m.cap=null;if(x.od&&!(m.od||"").split(" / ").includes(x.od))m.od=m.od?m.od+" / "+x.od:x.od;delete res[m.c]}
+    else{const c=mas.some(z=>z.c===x.pn)?x.pn+"@"+dn:x.pn;mas.push({c,pn:x.pn,od:x.od,qty:x.qty,cap:x.cap,q:x.bx,dn})}})}   // 別の納品書に同じ部番があるときだけキーに納品書Noを付ける
+// 読込が未完か（QR経由の納品書で、読み込んだ数量計・箱数計が TOT・BOX に届いていない）
+const isInc=d=>!d.man&&d.tot!=null&&!isNaN(d.tot)&&d.sq!=null&&(d.sq<d.tot||(d.box!=null&&!isNaN(d.box)&&d.sb<d.box));
+function putDn(d,h,sum,sumB){
+  dns[d.dn]={dn:d.dn,dlv:d.dlv,iss:d.iss,rev:d.rev,place:d.place,tot:d.tot,box:d.box,h:[h],sq:sum,sb:sumB,at:new Date().toISOString()};
+  putItems(d.dn,d.items);sv("lsp_ms",mas);sv("lsp_dn",dns)}
 function handleDelivery(d,text){
-  const sum=d.items.reduce((a,b)=>a+b.qty,0),hasT=d.tot!=null&&!isNaN(d.tot),sumB=d.items.reduce((a,b)=>a+(b.bx||0),0),hasB=d.box!=null&&!isNaN(d.box)&&d.items.every(x=>x.bx!=null);
+  const sum=d.items.reduce((a,b)=>a+b.qty,0),sumB=d.items.reduce((a,b)=>a+b.bx,0),hasT=d.tot!=null&&!isNaN(d.tot),hasB=d.box!=null&&!isNaN(d.box);
+  const h=hs(String(text).trim()),pr=(sq,sb)=>"数量 "+sq+(hasT?"/"+d.tot:"")+(hasB?" ・箱 "+sb+"/"+d.box:"");
   const log=(s,x)=>logH({id:Date.now(),t:new Date().toISOString(),f:"QR",r:text,a:"",s,x:x||""});
   if(d.ver<2){fb("ng","⚠️ 納品書QRはV=2形式のみ対応です");log("形式不正","V="+d.ver);return}
-  if(!d.dn||!d.items.length||d.bad.length||(hasT&&d.tot!==sum)||(hasB&&d.box!==sumB)){
-    fb("ng","⚠️ 納品書QR不正（明細"+d.items.length+"件／数量計"+sum+(hasT&&d.tot!==sum?" ≠ TOT "+d.tot:"")+(hasB&&d.box!==sumB?"／箱数計"+sumB+" ≠ BOX "+d.box:"")+(d.bad.length?"／解析不可"+d.bad.length+"件":"")+"）");log("形式不正","納品書QR不正");return}
+  // 1枚のQR自体が TOT/BOX を超える／解析できない明細がある場合は読取不良として拒否（TOT/BOX に届かない＝分割QRの一部は受け付ける）
+  if(!d.dn||!d.items.length||d.bad.length||(hasT&&sum>d.tot)||(hasB&&sumB>d.box)){
+    fb("ng","⚠️ 納品書QR不正（明細"+d.items.length+"件／数量計"+sum+(hasT&&sum>d.tot?" > TOT "+d.tot:"")+(hasB&&sumB>d.box?"／箱数計"+sumB+" > BOX "+d.box:"")+(d.bad.length?"／解析不可"+d.bad.length+"件":"")+"）");log("形式不正","納品書QR不正");return}
   const ex=dns[d.dn];
   if(ex&&!ex.man&&d.rev<ex.rev){fb("ng","⚠️ 古い版です：DN "+d.dn+"（読込済み 版"+ex.rev+" ／ 今回 版"+d.rev+"）");log("NG","古い版 DN "+d.dn);return}
-  if(ex&&!ex.man&&d.rev===ex.rev){fb("dup","🔁 納品書は読込済み：DN "+d.dn+"（版"+d.rev+"）");log("重複","DN "+d.dn+" 版"+d.rev);return}
-  const run=()=>{if(ex)dropDn(d.dn);putDn(d);renderCheck();fb("ok","📥 納品書 "+d.dn+"（版"+d.rev+"）"+d.items.length+"明細");log("納品書","DN "+d.dn+" 版"+d.rev+" 明細"+d.items.length+" 数量計"+sum+" 箱計"+sumB)};
+  if(ex&&!ex.man&&d.rev===ex.rev){
+    if((ex.h||[]).includes(h)){fb("dup","🔁 このQRは読込済み：DN "+d.dn);log("重複","DN "+d.dn+" 同一QR");return}
+    // 同じ納品書・同じ版で内容の違うQR＝分割QR：明細を追加して記録する
+    const sq=(ex.sq||0)+sum,sb=(ex.sb||0)+sumB;
+    if((hasT&&sq>d.tot)||(hasB&&sb>d.box)){fb("ng","⚠️ 追加すると合計が超過します：DN "+d.dn+"（"+pr(sq,sb)+"）");log("NG","DN "+d.dn+" 追加QRで超過");return}
+    putItems(d.dn,d.items);ex.h=(ex.h||[]).concat(h);ex.sq=sq;ex.sb=sb;sv("lsp_ms",mas);sv("lsp_rs",res);sv("lsp_dn",dns);renderCheck();
+    fb(isInc(ex)?"ng":"ok",isInc(ex)?"⚠️ 納品書 "+d.dn+"：QRを追加（"+pr(sq,sb)+"）。まだ残りのQRがあります":"✅ 納品書 "+d.dn+"：全QR読込完了（"+pr(sq,sb)+"）");
+    log("納品書","DN "+d.dn+" QR追加 明細"+d.items.length+" "+pr(sq,sb));return}
+  const run=()=>{if(ex)dropDn(d.dn);putDn(d,h,sum,sumB);renderCheck();const inc=isInc(dns[d.dn]);
+    fb(inc?"ng":"ok",inc?"⚠️ 納品書 "+d.dn+"：一部のQRのみ（"+pr(sum,sumB)+"）。残りのQRも読み取ってください":"📥 納品書 "+d.dn+"（版"+d.rev+"）"+d.items.length+"明細");
+    log("納品書","DN "+d.dn+" 版"+d.rev+" 明細"+d.items.length+" "+pr(sum,sumB))};
   if(ex){dlgLock=true;fb("dup",ex.man?"手入力で登録済み：DN "+d.dn:"版数が上がっています：DN "+d.dn);
     ask(ex.man?"DN "+d.dn+" は手入力で登録済みです。QRの内容に差し替えると、この納品書の検品結果は消えます。":"DN "+d.dn+" は版"+ex.rev+"→版"+d.rev+"に再発行されています。差し替えると、この納品書の検品結果は消えます。","差し替える").then(y=>{dlgLock=false;lastCode="";if(y)run()})}
   else run()}
+
 // 社内ラベル(Code39)は部番のみ。オーダー№は照合に使わず、空白・*・記号を除いた部番の一致で明細を特定する
 function findMaster(raw){const k=nk(raw);if(!k)return null;
   const hits=mas.filter(m=>nk(m.pn||m.c)===k||(m.lb&&nk(m.lb)===k));
@@ -500,7 +514,7 @@ $("#eok").onclick=()=>{
   if(ok)fb("ok","✅ 照合OK："+nm+"（箱数 "+q+"）");else fb("ng","⚠️ 箱数NG：入力 "+q+" ≠ 期待 "+m.q)};
 function renderDn(){
   const L=Object.values(dns).map(d=>({d,n:mas.filter(m=>m.dn===d.dn).length})).filter(x=>x.n);
-  $("#dnl").innerHTML=L.map(({d,n})=>`<div class="it"><div class="m"><div class="c" style="font-size:14px">${esc(d.dn)}<span class="tag" style="margin-left:6px">${d.man?"手入力":"版"+d.rev}</span></div><div class="t">納入日 ${esc(fmtD(d.dlv))} ／ ${n}明細</div></div><button class="rb" style="color:var(--ng)" data-dd="${esc(d.dn)}">✕</button></div>`).join("");}
+  $("#dnl").innerHTML=L.map(({d,n})=>`<div class="it"><div class="m"><div class="c" style="font-size:14px">${esc(d.dn)}<span class="tag" style="margin-left:6px">${d.man?"手入力":"版"+d.rev}</span></div><div class="t">納入日 ${esc(fmtD(d.dlv))} ／ ${n}明細${d.h&&d.h.length>1?" ／ QR "+d.h.length+"枚":""}</div>${!d.man&&d.sq!=null&&d.tot!=null?`<div class="t" style="color:${isInc(d)?"var(--ng)":"var(--ok)"}">${isInc(d)?"⚠ 未完（残りのQRを読取）：":"✓ 全QR読込済み："}数量 ${d.sq}/${d.tot}${d.box!=null?" ・箱 "+d.sb+"/"+d.box:""}</div>`:""}</div><button class="rb" style="color:var(--ng)" data-dd="${esc(d.dn)}">✕</button></div>`).join("");}
 $("#dnl").onclick=e=>{const b=e.target.closest("[data-dd]");if(!b)return;const dn=b.dataset.dd;
   ask("納品書 "+dn+" の明細と検品結果を削除しますか？").then(ok=>{if(ok){dropDn(dn);renderCheck()}})};
 function renderCheck(){
@@ -635,21 +649,21 @@ $("#ab").onclick=()=>{setAim(cfg.aim==="only"?"pref":"only");toast(cfg.aim==="on
 $("#sh").onclick=e=>{const b=e.target.closest("button");if(b){cfg.how=b.dataset.v;saveCfg();refreshInfo()}};
 
 // メール送付
-const csvLine=a=>a.map(v=>{v=String(v==null?"":v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",");
+const csvLine=a=>a.map(v=>{v=String(v==null?"":v).replace(/[\r\n]+/g," ");return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",");
 const hm=()=>{const d=new Date();return pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
 function buildMail(kind){
   const who=cfg.who||"",ts=today()+" "+hm().slice(6);let sub,head,rows,fn,n,xc;
   if(kind==="res"){
     const t=mas.length,ok=mas.filter(m=>stOf(m)==="ok").length,ng=mas.filter(m=>stOf(m)==="ng").length,td=t-ok-ng;
     sub="【照合結果】"+today()+(who?" "+who:"")+"（OK "+ok+" / NG "+ng+" / 未検品 "+td+"）";
-    head=["照合結果","送信日時: "+ts,Object.keys(dns).length?"納品書: "+Object.keys(dns).join(" "):"",who?"担当: "+who:"","マスタ "+t+"件 ／ OK "+ok+" ／ 箱数NG "+ng+" ／ 未検品 "+td].filter(Boolean);
+    head=["照合結果","送信日時: "+ts,Object.keys(dns).length?"納品書: "+Object.keys(dns).join(" "):"",Object.values(dns).some(isInc)?"※一部のQRのみ読込の納品書あり: "+Object.values(dns).filter(isInc).map(x=>x.dn).join(" "):"",who?"担当: "+who:"","マスタ "+t+"件 ／ OK "+ok+" ／ 箱数NG "+ng+" ／ 未検品 "+td].filter(Boolean);
     rows=resRows(false);fn="kenpin_"+stamp()+".csv";n=t;xc=3}
   else{
     const tq=inv.reduce((a,b)=>a+b.q,0);
     sub="【棚卸データ】"+today()+(who?" "+who:"")+"（"+inv.length+"品目 / 合計 "+tq+"）";
     head=["棚卸データ","送信日時: "+ts,who?"担当: "+who:"",inv.length+"品目 ／ 合計数量 "+tq].filter(Boolean);
     rows=[["実施日","品名","数量"],...inv.slice().reverse().map(x=>[x.d,x.n,x.q])];fn="inventory_"+stamp()+".csv";n=inv.length;xc=1}
-  return{sub,head,rows,fn,n,xc,body:head.join("\r\n")+"\r\n\r\n"+rows.map(csvLine).join("\r\n")+"\r\n"}}
+  return{sub,head,rows,fn,n,xc,body:head.join("\n")+"\n\n"+rows.map(csvLine).join("\n")+"\n"}}
 async function sendMail(kind){
   const to=kind==="res"?cfg.toR:cfg.toI;
   if(!to){toast("送付先が未設定です。設定画面で登録してください");setTab("set");setTimeout(()=>$(kind==="res"?"#sr":"#si").focus(),150);return}
